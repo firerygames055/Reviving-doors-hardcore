@@ -68,8 +68,9 @@ local entity = Spawner.createEntity({
 ---====== Debug Events (Optional) ======---
 
 entity.Debug.OnEntitySpawned = function()
+task.wait(6)
     local rawUrl = "https://github.com/thelostw3r/ScriptsForMyModes/raw/refs/heads/main/ReboundMoving.mp3"
-local fileName = "cease spawn light tint.mpeg"
+local fileName = "Rebound_respawn.mp3"
 
 -- Download the raw audio bytes from GitHub and save locally
 local audioData = game:HttpGet(rawUrl)
