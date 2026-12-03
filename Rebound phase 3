@@ -11,7 +11,7 @@ local Spawner = loadstring(game:HttpGet("https://raw.githubusercontent.com/firer
 local entity = Spawner.createEntity({
     CustomName = "Rebound", -- Name shown on death screen
     Model = "rbxassetid://12822692255", -- GitHub .rbxm link or rbxassetid
-    Speed = 350, -- 100 = normal Rush speed
+    Speed = 160, -- 100 = normal Rush speed
     DelayTime = 7, -- Seconds before it starts moving
     HeightOffset = 0, -- Raise or lower the model vertically
     CanKill = true, -- Set to false for harmless/hallucination entities
