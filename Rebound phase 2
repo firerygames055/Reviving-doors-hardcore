@@ -86,7 +86,9 @@ sound:Play()
 end
 
 entity.Debug.OnEntityDespawned = function()
-    print("Entity despawned!")
+   task.spawn(function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/reviving-that-one-random-script-on-scriptbloxnamed-doors-hardcore-v2-by-noonie/refs/heads/main/Rebound%20phase%203"))()
+end)
 end
 
 entity.Debug.OnEntityStartMoving = function()
