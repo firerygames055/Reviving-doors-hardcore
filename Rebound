@@ -8,7 +8,7 @@ local Spawner = loadstring(game:HttpGet("https://raw.githubusercontent.com/firer
 
 local entity = Spawner.createEntity({
     CustomName = "Rebound", -- Name shown on death screen
-    Model = "rbxassetid://12254145022", -- GitHub .rbxm link or rbxassetid
+    Model = "rbxassetid://12777221892", -- GitHub .rbxm link or rbxassetid
     Speed = 350, -- 100 = normal Rush speed
     DelayTime = 7, -- Seconds before it starts moving
     HeightOffset = 0, -- Raise or lower the model vertically
@@ -104,7 +104,7 @@ entity.Debug.OnLookAtEntity = function()
 end
 
 entity.Debug.OnDeath = function()
-    print("Player died to entity!")
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/reviving-that-one-random-script-on-scriptbloxnamed-doors-hardcore-v2-by-noonie/refs/heads/main/Rebounds%20jumpscare"))()
 end
 
 ---====== Run entity ======---
