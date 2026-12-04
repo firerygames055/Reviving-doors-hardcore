@@ -1,4 +1,3 @@
----====== rebounds warning and light colour change ======---
 local Reboundcolor = Instance.new("ColorCorrectionEffect",game.Lighting) game.Debris:AddItem(Reboundcolor,24) 
     Reboundcolor.Name = "Warn" 
     Reboundcolor.TintColor = Color3.fromRGB(65, 138, 255) Reboundcolor.Saturation = -0.7 Reboundcolor.Contrast = 0.2 
@@ -30,74 +29,91 @@ end
 
 CustomGitSound("https://github.com/Isth4t/ReboundMain/raw/main/ReboundWarning.mp3", 1, "ReboundWarning")
 wait(2)
----====== load spawner ======---
+local Spawner = loadstring(game:HttpGet('https://raw.githubusercontent.com/MuhXd/DoorSuff/main/OtherSuff/DoorEntitySpawn%2BSource'))()
 
-local Spawner = loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Random-stuff/refs/heads/main/OldSpawner.lua"))()
 
----====== Create entity ======---
-
-local entity = Spawner.createEntity({
-    CustomName = "Rebound", -- Name shown on death screen
-    Model = "rbxassetid://12777221892", -- GitHub .rbxm link or rbxassetid
-    Speed = 100, -- 100 = normal Rush speed
-    DelayTime = 7, -- Seconds before it starts moving
-    HeightOffset = 0, -- Raise or lower the model vertically
-    CanKill = true, -- Set to false for harmless/hallucination entities
-    KillRange = 40, -- Studs away it can kill you
-    BreakLights = false, -- Shatters lights in rooms it passes through
-    BackwardsMovement = true, -- true = spawns in front and rushes backward
+-- ReboundMain
+local Rebound = Spawner.createEntity({
+    CustomName = "Rebound", 
+    Model = "rbxassetid://12254145022", 
+    Speed = 100, 
+    DelayTime = 7, 
+    HeightOffset = 0,
+    CanKill = true,
+    NoDieOnCrouching = false,
+    NoHiding = false,
+    AntiCrucifix = false,
+    KillRange = 40,
+    OneRoom = false,
+    DieOnLook = false,
+    BreakLights = false,
+    BackwardsMovement = true,
+     MovementDeath = {
+        false, -- Turned On?
+        '1',  --- '1'= 'Instant Without Being Looked out' | '2' = 'With Being Looked At'
+    },
     FlickerLights = {
-        false, -- Enabled
-        7 -- Flicker duration (seconds)
+        false, -- Enabled/Disabled
+        1, -- Time (seconds)
     },
     Cycles = {
-        Min = 1, -- Minimum rebounds (1 = single pass like Rush)
-        Max = 1, -- Maximum rebounds (set higher like 2-6 for Ambush-style)
-        WaitTime = 1 -- Pause time between rebounds (seconds)
+        Min = 1,
+        Max = 1,
+        WaitTime = 3,
     },
     CamShake = {
-        true, -- Enabled
-        {3.5, 20, 0.1, 1}, -- {Magnitude, Roughness, FadeIn, FadeOut} (don't change if you don't know)
-        100 -- Max distance in studs to feel camera shake
+        false, -- Enabled/Disabled
+        {3.5, 20, 0.1, 1}, -- Shake values (don't change if you don't know)
+        100, -- Shake start distance (from Entity to you)
     },
     Jumpscare = {
-        false, -- Enabled (set to true if you want a custom jumpscare)
+        false, -- Enabled/Disabled
         {
-            Image1 = "rbxassetid://0", -- Tease face image
-            Image2 = "rbxassetid://0", -- Jumpscare face image
-            Shake = true, -- Shake face during jumpscare
+            Type = "3", -- "Normal" or 1 | "Pop" or 2 | "endlessdoorsrebound" or "Rebound" or 3 | More coming Soon
+            Image1 = "rbxassetid://18331472022", -- Image1 url
+            Image2 = "rbxassetid://18331472022", -- Image2 url
+            Shake = true,
             Sound1 = {
-                10483790459, -- Tease sound ID
-                { Volume = 0.5 }
+                "0", -- SoundId Link or Roblox ID
+                { Volume = 5 }, -- Sound properties
             },
             Sound2 = {
-                116282238939992, -- Jumpscare scream sound ID
-                { Volume = 0.5 }
+                "5567523008", -- SoundId Link or Roblox ID
+                { Volume = 1 }, -- Sound properties
             },
             Flashing = {
-                true, -- Flash background color
-                Color3.fromRGB(37, 24, 88) -- Flash color
+                true, -- Enabled/Disabled
+                Color3.fromRGB(100, 100, 255), -- Color
             },
             Tease = {
-                false, -- Grow image before jumpscare
-                Min = 1,
-                Max = 3
-            }
-        }
+                false, 
+                Min = 0,
+                Max = 0,
+            },
+        },
     },
-    CustomDialog = {
-        "You died to an entity known as Rebound",
-        "After  it's initial spawn it will come back every time you open the next door for the next 3 rooms",
-        "Hide when it does this!",
-        "Good luck"
+    Color = 'GuidingLight', -- CuriousLight ( Yellow ) | GuidingLight ( Blue )
+    DiffrentMessages = true,
+    CustomDialog = {  
+        {"Death message here."}, 
+        {"Stop Dieing"},
+        {"Bruh", "Use what you have learned from Rush!"},
+        {"It seems like Template is causing quite the ruckus...", "Hide in a closet or bed as quickly as possible!"},
+         {"I have told You What to do", "YOU JUST HAVE A SKILL ISSUE"}
     }
 })
 
----====== Debug Events (Optional) ======---
+-----[[ Advanced Sctipting ]]-----
 
-entity.Debug.OnEntitySpawned = function()
-    local rawUrl = "https://github.com/thelostw3r/ScriptsForMyModes/raw/refs/heads/main/ReboundMoving.mp3"
-local fileName = "cease spawn light tint.mpeg"
+Rebound.Debug.OnEntityMoving = function(Invincible,Hiding,plrCollisionPoint)
+print("Invincible: "..tostring(Invincible))
+print("Player to Entity Collision (None hiding Point): "..tostring(plrCollisionPoint))
+print("Hiding: "..tostring(Hiding))
+end
+       
+Rebound.Debug.OnEntitySpawned = function()
+     local rawUrl = "https://github.com/thelostw3r/ScriptsForMyModes/raw/refs/heads/main/ReboundMoving.mp3"
+local fileName = "rebound_moving.mp3"
 
 -- Download the raw audio bytes from GitHub and save locally
 local audioData = game:HttpGet(rawUrl)
@@ -113,32 +129,38 @@ sound:Play()
 
 end
 
-entity.Debug.OnEntityDespawned = function()
-    task.spawn(function()
+Rebound.Debug.OnEntityDespawned = function()
+    
+end
+
+Rebound.Debug.OnEntityStartMoving = function()
+ task.spawn(function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/reviving-that-one-random-script-on-scriptbloxnamed-doors-hardcore-v2-by-noonie/refs/heads/main/Rebound%20phase%202"))()
 end)
 end
 
-entity.Debug.OnEntityStartMoving = function()
-    print("Entity started moving!")
+Rebound.Debug.OnEntityFinishedRebound = function()
+    print("ReboundGone")
 end
 
-entity.Debug.OnEntityFinishedRebound = function()
-    print("Entity finished a rebound!")
+Rebound.Debug.OnEntityEnteredRoom = function(entityTable, room)
+  
+Speed = 0
+wait(1)
+Speed = 180
 end
 
-entity.Debug.OnEntityEnteredRoom = function(room)
-    print("Entity entered room:", room.Name)
+Rebound.Debug.OnLookAtEntity = function()
+    print("Player has looked at entity:")
 end
 
-entity.Debug.OnLookAtEntity = function()
-    print("Player looked at entity!")
+Rebound.Debug.OnDeath = function()
+    warn("Player has died.")
+loadstring(game:HttpGet('https://raw.githubusercontent.com/firerygames055/reviving-that-one-random-script-on-scriptbloxnamed-doors-hardcore-v2-by-noonie/refs/heads/main/Rebounds%20jumpscare'))()
+
+firesignal(game.ReplicatedStorage.RemotesFolder.DeathHint.OnClientEvent, {"You died to who you call Rebound...", "He makes his presence known and keeps coming back...", "Hide when this happens!"}, "Blue")
 end
 
-entity.Debug.OnDeath = function()
-    loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/reviving-that-one-random-script-on-scriptbloxnamed-doors-hardcore-v2-by-noonie/refs/heads/main/Rebounds%20jumpscare"))()
-end
+-----------------------
 
----====== Run entity ======---
-
-Spawner.runEntity(entity)
+Spawner.runEntity(Rebound)
