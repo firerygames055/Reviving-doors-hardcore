@@ -12,7 +12,7 @@ task.spawn(function()
 	-- Create a Sound instance and play it using the custom asset path
 	local sound = Instance.new("Sound")
 	sound.SoundId = getcustomasset(fileName)
-	sound.Volume = 1
+	sound.Volume = 6
 	sound.Parent = workspace
 	
 	sound:Play()
