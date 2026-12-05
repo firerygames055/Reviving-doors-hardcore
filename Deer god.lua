@@ -102,7 +102,22 @@ MyEntity.Debug.OnEntityMoving = function(Invincible, Hiding, plrCollisionPoint)
 end
 
 MyEntity.Debug.OnEntitySpawned = function()
-    print("Entity spawned")
+     task.spawn(function()
+        local rawUrl = "https://github.com/thelostw3r/ScriptsForMyModes/raw/refs/heads/main/Followed.mp3"
+    local fileName = "deer_god_ambience.mp3"
+    
+    -- Download the raw audio bytes from GitHub and save locally
+    local audioData = game:HttpGet(rawUrl)
+    writefile(fileName, audioData)
+    
+    -- Create a Sound instance and play it using the custom asset path
+    local sound = Instance.new("Sound")
+    sound.SoundId = getcustomasset(fileName)
+    sound.Volume = 1
+    sound.Parent = workspace
+    
+    sound:Play()
+    end)
 end
 
 MyEntity.Debug.OnEntityDespawned = function()
@@ -113,6 +128,19 @@ local Achievements = {
     Reason = "Encounter and survive a rare entity known as Deer god",
     Image = "rbxassetid://114825307168774",
 }
+     task.spawn(function()
+        local found = false
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            if obj:IsA("Sound") and obj.Name == "deer_god_ambience.mp3" then
+                obj:Stop()
+                obj:Destroy()
+                found = true
+            end
+        end
+        if not found then
+            warn("[Audio] No deer_god_ambience sound found in workspace.")
+        end
+    end)
 end
 
 MyEntity.Debug.OnEntityStartMoving = function()
