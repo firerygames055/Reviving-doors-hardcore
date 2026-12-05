@@ -26,7 +26,7 @@ local MyEntity = Spawner.createEntity({
     OneRoom           = false,                   -- true = spawns only in one room
     DieOnLook         = false,                   -- true = looking at it kills you
     BreakLights       = false,                   -- true = breaks lights
-    BackwardsMovement = false,                   -- true = moves backwards
+    BackwardsMovement = true,                   -- true = moves backwards
 
     -- ===== MOVEMENT DEATH =====
     MovementDeath = {
