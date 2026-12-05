@@ -87,9 +87,9 @@ local MyEntity = Spawner.createEntity({
     DiffrentMessages = true,
     CustomDialog = {
         {"You died to an entity known as Deer God."},
-        {"Closets don't work so try running!"}
-        {"It's form is also incomprehensible to the human eye"}
-        {"So avoid eye contact"}
+        {"Closets don't work so try running!"},
+        {"It's form is also incomprehensible to the human eye"},
+        {"So avoid eye contact"},
     },
 })
 
