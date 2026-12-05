@@ -15,7 +15,7 @@ local MyEntity = Spawner.createEntity({
     -- ===== CORE =====
     CustomName        = "Rebound",        -- Name of your entity
     Model             = "rbxassetid://114214973005691", -- Your model's asset ID
-    Speed             = 200,                     -- Movement speed
+    Speed             = 150,                     -- Movement speed
     DelayTime         = 5,                       -- Spawn delay (seconds)
     HeightOffset      = 0,                       -- Vertical offset
     CanKill           = true,                    -- Can kill the player?
