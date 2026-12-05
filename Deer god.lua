@@ -121,13 +121,6 @@ MyEntity.Debug.OnEntitySpawned = function()
 end
 
 MyEntity.Debug.OnEntityDespawned = function()
-       local Achievements = loadstring(game:HttpGet("https://raw.githubusercontent.com/MuhXd/Models/main/RegularVynixu's%20Achievement%20Modifyer"))()
-local Achievements = {
-    Title = "Last chance to look away", -- Made by MuhammadGames and Volta
-    Desc = "Why are you running?",
-    Reason = "Encounter and survive a rare entity known as Deer god",
-    Image = "rbxassetid://114825307168774",
-}
      task.spawn(function()
         local found = false
         for _, obj in ipairs(workspace:GetDescendants()) do
