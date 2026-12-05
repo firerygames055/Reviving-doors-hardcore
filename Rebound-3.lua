@@ -107,10 +107,8 @@ MyEntity.Debug.OnEntitySpawned = function()
 end
 
 MyEntity.Debug.OnEntityDespawned = function()
-    task.spawn(function()
 		game.ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
 		loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Reviving-doors-hardcore/refs/heads/main/Rebound%204"))()
-	end)
 end
 
 MyEntity.Debug.OnEntityStartMoving = function()
