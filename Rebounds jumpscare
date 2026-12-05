@@ -29,7 +29,7 @@ local scare = Instance.new("Sound")
 scare.Parent = JumpscareGui
 scare.Name = "MyEarsBurn"
 scare.SoundId = "rbxassetid://109582246349306"
-scare.PlaybackSpeed = 3
+scare.PlaybackSpeed = 1
 scare.Volume = 3
 
 local shift = Instance.new("PitchShiftSoundEffect")
