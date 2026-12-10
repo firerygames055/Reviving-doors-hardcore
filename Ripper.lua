@@ -234,3 +234,14 @@ local function SpawnRipper(ripperTemplate, jumpscareSoundTemplate)
     -- 6. Slam Open Latest Door & Despawn Explosion
     if not killedPlayer and entity.Parent then
         local latestRoom = workspace.CurrentRooms[ReplicatedStorage.GameData.LatestRoom.Value]
+
+    -- 7. Execute his achievement
+--load giver
+local achievementGiver = loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Doors/Custom%20Achievements/Source.lua"))()
+-- give achievement
+achievementGiver({
+    Title = "Torn apart",
+    Desc = "Don't leave to early...",
+    Reason = "Encounter ripper",
+    Image = "rbxassetid://2129409220"
+})
