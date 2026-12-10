@@ -1,3 +1,4 @@
+-- Standalone Rebound Spawner (Extracted & Reconstructed from DOORS Hardcore)
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -9,79 +10,90 @@ local camShake = CameraShaker.new(Enum.RenderPriority.Camera.Value, function(sha
 end)
 camShake:Start()
 
--- Helper: Gets the room ahead of the latest opened door
-local function GetLastRoom()
-    return workspace.CurrentRooms[ReplicatedStorage.GameData.LatestRoom.Value + 1]
+-- 1. GitHub Audio Loader
+local function getGitSound(url, fileName)
+    local path = fileName .. ".mp3"
+    if not isfile(path) then
+        local success, data = pcall(function()
+            return game:HttpGet(url)
+        end)
+        if success and data then
+            writefile(path, data)
+        else
+            warn("Failed to load Rebound audio: " .. url)
+            return nil
+        end
+    end
+    local sound = Instance.new("Sound")
+    local assetFunc = getcustomasset or getsynasset
+    if assetFunc then
+        sound.SoundId = assetFunc(path)
+    end
+    return sound
 end
 
--- Helper: Line-of-sight raycast check (50 stud range)
-local function CanSeePlayer(entityPart, range)
-    local char = LocalPlayer.Character
-    if not char or not char:FindFirstChild("HumanoidRootPart") then return false end
-    
-    -- Abort check during Seek or Room 50
-    if workspace:FindFirstChild("SeekMovingNewClone") or workspace.CurrentRooms:FindFirstChild("50") then
-        return false
-    end
+-- Exact Rebound Audio Links from your dump (lines 51-55)
+local movingSoundBase = getGitSound("https://github.com/thelostw3r/ScriptsForMyModes/raw/refs/heads/main/ReboundMoving.mp3", "ReboundMoving")
+local murderSoundBase = getGitSound("https://github.com/thelostw3r/ScriptsForMyModes/raw/refs/heads/main/ReboundMurder.mp3", "ReboundMurder")
+local warningSoundBase = getGitSound("https://github.com/thelostw3r/ScriptsForMyModes/raw/refs/heads/main/ReboundWarning.mp3", "ReboundWarning")
 
-    local origin = entityPart.Position
-    local direction = (char.HumanoidRootPart.Position - origin).Unit * range
-    local ray = Ray.new(origin, direction)
-    local hitPart = workspace:FindPartOnRay(ray, entityPart)
+-- Load Rebound Model (Asset ID from line 18 of your dump)
+local reboundModelBase = game:GetObjects("rbxassetid://12254145022")[1]
 
-    if hitPart and hitPart:IsDescendantOf(char) then
-        return true
-    end
-    return false
-end
+-- 2. Custom Jumpscare Function
+local function triggerReboundJumpscare(movingSound, modelInstance)
+    if movingSound then movingSound:Stop() end
 
--- Jumpscare + Death Sequence
-local function TriggerReboundJumpscare(entityModel, movingSound, murderSound)
-    movingSound:Stop()
+    local jsGui = Instance.new("ScreenGui")
+    jsGui.Name = "ReboundJs"
+    jsGui.IgnoreGuiInset = true
+    jsGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
-    local gui = Instance.new("ScreenGui")
-    gui.Name = "ReboundJs"
-    gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
-
-    local static = Instance.new("ImageLabel")
+    local static = Instance.new("ImageLabel", jsGui)
     static.Name = "Static"
-    static.Parent = gui
     static.BackgroundColor3 = Color3.fromRGB(0, 63, 139)
     static.BackgroundTransparency = 1
+    static.BorderSizePixel = 0
     static.Size = UDim2.new(1, 0, 1, 0)
     static.Image = "rbxassetid://236543215"
     static.ImageColor3 = Color3.fromRGB(0, 255, 255)
     static.ImageTransparency = 1
 
-    local face = Instance.new("ImageLabel")
+    local face = Instance.new("ImageLabel", jsGui)
     face.Name = "Rebound"
-    face.Parent = gui
     face.BackgroundTransparency = 1
+    face.BorderSizePixel = 0
     face.Position = UDim2.new(0.4866, 0, 0.4793, 0)
     face.Size = UDim2.new(0.0267, 0, 0.0387, 0)
     face.Image = "rbxassetid://10914800940"
 
-    -- Flashing static loop
+    -- Static flicker loop
+    local running = true
     task.spawn(function()
-        while gui.Parent do
+        while running and static.Parent do
             static.Image = "rbxassetid://236543215"
+            task.wait(0.02)
             static.Rotation = 0
-            task.wait(0.002)
+            task.wait(0.02)
             static.Rotation = 180
-            task.wait(0.002)
+            task.wait(0.02)
             static.Image = "rbxassetid://236777652"
+            task.wait(0.02)
             static.Rotation = 0
-            task.wait(0.002)
+            task.wait(0.02)
             static.Rotation = 180
-            task.wait(0.002)
+            task.wait(0.02)
         end
     end)
 
-    -- Tween Jumpscare & Kill
-    local jsSound = murderSound:Clone()
-    jsSound.Parent = workspace
-    jsSound.Volume = 2
-    jsSound:Play()
+    -- Play Jumpscare Sound & Animation
+    local scream
+    if murderSoundBase then
+        scream = murderSoundBase:Clone()
+        scream.Parent = workspace
+        scream.Volume = 2
+        scream:Play()
+    end
 
     TweenService:Create(static, TweenInfo.new(0.2), { BackgroundTransparency = 0, ImageTransparency = 0.8 }):Play()
     TweenService:Create(face, TweenInfo.new(0.2), {
@@ -89,76 +101,92 @@ local function TriggerReboundJumpscare(entityModel, movingSound, murderSound)
         Position = UDim2.new(-0.586, 0, -1.251, 0)
     }):Play()
 
-    task.delay(0.3, function()
-        local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildWhichIsA("Humanoid")
-        if hum then
-            hum:TakeDamage(100)
-        end
-        ReplicatedStorage.GameStats["Player_" .. LocalPlayer.Name].Total.DeathCause.Value = "Rebound"
-        firesignal(ReplicatedStorage.RemotesFolder.DeathHint.OnClientEvent, {
-            "You died to who you call Rebound...",
-            "He makes his presence known and keeps coming back...",
-            "Hide when this happens!"
-        }, "Blue")
-    end)
+    task.wait(0.3)
+    local char = LocalPlayer.Character
+    if char and char:FindFirstChildWhichIsA("Humanoid") then
+        char:FindFirstChildWhichIsA("Humanoid"):TakeDamage(100)
+        pcall(function()
+            ReplicatedStorage.GameStats["Player_" .. LocalPlayer.Name].Total.DeathCause.Value = "Rebound"
+            firesignal(ReplicatedStorage.RemotesFolder.DeathHint.OnClientEvent, {
+                "You died to who you call Rebound...",
+                "He makes his presence known and keeps coming back...",
+                "Hide when this happens!",
+            }, "Blue")
+        end)
+    end
 
     task.wait(0.5)
     TweenService:Create(static, TweenInfo.new(0.5), { BackgroundTransparency = 1, ImageTransparency = 1 }):Play()
     TweenService:Create(face, TweenInfo.new(0.5), { ImageTransparency = 1 }):Play()
+
     task.wait(1)
-    jsSound:Destroy()
-    gui:Destroy()
+    running = false
+    if scream then scream:Destroy() end
+    if modelInstance then modelInstance:Destroy() end
+    jsGui:Destroy()
 end
 
--- Single Pass Movement Function (v303)
-local function RunReboundPass(reboundTemplate, movingSoundTemplate, murderSoundTemplate)
-    local heightOffset = Vector3.new(0, 0.6, 0)
-    local entity = reboundTemplate:Clone()
-    entity.Parent = workspace
-    local corePart = entity.Rebound
-    corePart.CanCollide = false
-    corePart.Anchored = true
+-- 3. Line-of-Sight Check
+local function canSeePlayer(part, range)
+    local char = LocalPlayer.Character
+    if not char or not char:FindFirstChild("HumanoidRootPart") then return false end
+
+    local origin = part.Position
+    local direction = (char.HumanoidRootPart.Position - origin).Unit * range
+    local rayParams = RaycastParams.new()
+    rayParams.FilterDescendantsInstances = { part.Parent }
+    rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+    local result = workspace:Raycast(origin, direction, rayParams)
+    if result and result.Instance and result.Instance:IsDescendantOf(char) then
+        return true
+    end
+    return false
+end
+
+-- 4. Single Rebound Pass (Spawns ahead and moves backwards to Room 0)
+local function runReboundPass()
+    local latestRoomVal = ReplicatedStorage.GameData.LatestRoom.Value
+    local startRoom = workspace.CurrentRooms:FindFirstChild(tostring(latestRoomVal + 1)) or workspace.CurrentRooms:FindFirstChild(tostring(latestRoomVal))
+    if not startRoom or not startRoom:FindFirstChild("RoomExit") then return end
+
+    local entityModel = reboundModelBase:Clone()
+    entityModel.Parent = workspace
+    local reboundPart = entityModel:FindFirstChild("Rebound") or entityModel:FindFirstChildWhichIsA("BasePart")
+    reboundPart.CanCollide = false
+    reboundPart.Anchored = true
 
     task.wait(4)
 
-    -- Abort if Seek or Room 50 started during delay
-    if workspace:FindFirstChild("SeekMovingNewClone") or workspace.CurrentRooms:FindFirstChild("50") then
-        entity:Destroy()
-        return
+    local movingSound
+    if movingSoundBase then
+        movingSound = movingSoundBase:Clone()
+        movingSound.Parent = reboundPart
+        movingSound.Volume = 9
+        movingSound.Looped = true
+        movingSound:Play()
     end
 
-    local moveSound = movingSoundTemplate:Clone()
-    moveSound.Parent = corePart
-    moveSound.Volume = 9
-    moveSound:Play()
-
-    -- Spawn at the exit of the room ahead of the player
-    local startRoom = GetLastRoom()
-    if startRoom and startRoom:FindFirstChild("RoomExit") then
-        corePart.CFrame = startRoom.RoomExit.CFrame + heightOffset
-    end
-
+    reboundPart.CFrame = startRoom.RoomExit.CFrame
     task.wait(1)
 
+    local active = true
     local killedPlayer = false
 
-    -- Kill & Camera Shake Detection Loop
+    -- Kill & Camera Shake Loop
     task.spawn(function()
-        while entity.Parent and not killedPlayer do
-            task.wait(0.1) -- Original had wait(0.5), 0.1 is more responsive
+        while active and reboundPart.Parent do
+            task.wait(0.2)
             local char = LocalPlayer.Character
             if char and char:FindFirstChild("HumanoidRootPart") then
-                local dist = (corePart.Position - char.HumanoidRootPart.Position).Magnitude
-
-                -- Proximity Camera Shake (within 50 studs)
+                local dist = (reboundPart.Position - char.HumanoidRootPart.Position).Magnitude
                 if dist  0 do
-        if workspace:FindFirstChild("SeekMovingNewClone") or workspace.CurrentRooms:FindFirstChild("50") then
-            break
-        end
-
         ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
         task.wait(2)
-        RunReboundPass(reboundModel, moveSound, murderSound)
         reboundsLeft -= 1
+        runReboundPass()
     end
 end
+
+-- Execute immediately
+spawnRebound()
