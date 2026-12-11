@@ -1,6 +1,3 @@
--- [ LeakD ] File Dеоbfuѕсatеԁ Uѕіng LеaκD
--- [ Source ] https://leakd.fr
-
 local v1 = game:GetService("Players")
 local v2 = game:GetService("Workspace")
 local v3 = game:GetService("ReplicatedStorage")
@@ -140,8 +137,7 @@ function()
 											end
 										end)
 									end
-
--- https://leakd.fr
+									
 									while true do
 
 										if 2 < (v10.Position - _u0.Position).Magnitude then
@@ -276,5 +272,3 @@ function()
 						_u7.PlayerAdded:Connect(function(a) _u0(a) end)
 					end
 end()
-
--- https://leakd.fr
