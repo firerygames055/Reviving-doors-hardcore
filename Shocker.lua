@@ -1,142 +1,280 @@
-local TweenService = game:GetService("TweenService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
-local LocalPlayer = Players.LocalPlayer
+-- [ LeakD ] File Dеоbfuѕсatеԁ Uѕіng LеaκD
+-- [ Source ] https://leakd.fr
 
-local CameraShaker = require(ReplicatedStorage.CameraShaker)
-local camShake = CameraShaker.new(Enum.RenderPriority.Camera.Value, function(shakeCf)
-    workspace.CurrentCamera.CFrame = workspace.CurrentCamera.CFrame * shakeCf
-end)
-camShake:Start()
+local v1 = game:GetService("Players")
+local v2 = game:GetService("Workspace")
+local v3 = game:GetService("ReplicatedStorage")
 
-local achievementAwarded = false
-
--- Helper: Checks if Shocker's BasePart is visible inside the player's screen viewport
-local function IsOnScreen(part)
-    local _, onScreen = workspace.CurrentCamera:WorldToViewportPoint(part.Position)
-    return onScreen
+if v1.LocalPlayer.Character then
+	local v4 = v1.LocalPlayer.CharacterAdded:Wait()
 end
 
--- Main Shocker Spawn Sequence (v404 - v418)
-local function SpawnShocker(shockerTemplate)
-    local char = LocalPlayer.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    local hum = char and char:FindFirstChildWhichIsA("Humanoid")
-    if not hrp or not hum then return end
+local v5 = v4:WaitForChild("Humanoid")
+local v6 = v4:WaitForChild("HumanoidRootPart")
+function()
+	local v7 = game:GetObjects("rbxassetid://82454626074316")
+	v7[1].Name = "Daze"
+	local v8 = v7[1]:FindFirstChild("HumanoidRootPart")
 
-    -- 1. Clone Shocker & place it 5 to 20 studs directly in front of the player
-    local shockerModel = shockerTemplate:Clone()
-    shockerModel.Parent = workspace
-    local corePart = shockerModel:FindFirstChildWhichIsA("BasePart")
-    if not corePart then return end
+	if v8 then
+		v8 = v7[1]:FindFirstChildWhichIsA("Part")
+	end
 
-    local spawnDistance = math.random(5, 20)
-    corePart.CFrame = hrp.CFrame * CFrame.new(0, 0, -spawnDistance)
-    corePart.PlaySound:Play()
+	v7[1].PrimaryPart = v8
+	v7[1]:SetPrimaryPartCFrame(v7[1])
+	v7[1].Parent = _u1
+	local v10, v9, v11 = ipairs(v7[1]:GetDescendants())
 
-    local timeExpired = false
-    local shockedPlayer = false
+	while true do
+		local v13 = v12:IsA("BasePart")
 
-    -- 2. Grace Period Timer (Gives you 2 seconds to look away)
-    task.delay(2, function()
-        if corePart.Parent and IsOnScreen(corePart) then
-            shockedPlayer = true
-        end
-        timeExpired = true
-    end)
+		if not v13 then
+			v12.CanCollide = true
+		end
 
-    -- 3. Wait until either 2 seconds pass OR the player looks away
-    while corePart.Parent and not timeExpired and not shockedPlayer do
-        task.wait()
-        if not IsOnScreen(corePart) then
-            -- Player looked away in time!
-            break
-        end
-    end
+		for v14, v12 in v10, v9, v11 do
+		end
 
-    -- 4. Outcome A: Player stared at it for 2 full seconds (Attack & Stun)
-    if shockedPlayer then
-        -- Freeze player movement while stunned
-        local stunLoop = task.spawn(function()
-            while corePart.Parent do
-                task.wait()
-                local currentHum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildWhichIsA("Humanoid")
-                if currentHum then
-                    currentHum.WalkSpeed = 0
-                end
-            end
-        end)
+		local v10, v9, v11 = ipairs(v7[1]:GetDescendants())
 
-        -- Lunge at the player & scream
-        if corePart:FindFirstChild("HORROR SCREAM 15") then
-            corePart["HORROR SCREAM 15"]:Play()
-        end
+		while true do
+			v13 = v12:IsA("Sound")
 
-        local lungeTween = TweenService:Create(
-            corePart,
-            TweenInfo.new(0.4, Enum.EasingStyle.Circular, Enum.EasingDirection.In),
-            { CFrame = hrp.CFrame }
-        )
-        lungeTween:Play()
-        task.wait(0.4)
+			if not v13 then
 
-        -- Deal 30 damage & shake screen
-        hum:TakeDamage(30)
-        camShake:Shake(CameraShaker.Presets.Explosion)
+				while true do
 
-        if hum.Health <= 0 then
-            ReplicatedStorage.GameStats["Player_" .. LocalPlayer.Name].Total.DeathCause.Value = "Shocker"
-            firesignal(ReplicatedStorage.RemotesFolder.DeathHint.OnClientEvent, {
-                "You died to who you call Shocker..",
-                "Dont look at it or it stuns you!"
-            }, "Blue")
-        end
+					if not v12.Parent then
 
-        -- Sink into the floor & fade audio
-        TweenService:Create(
-            corePart,
-            TweenInfo.new(0.8, Enum.EasingStyle.Circular, Enum.EasingDirection.In),
-            { CFrame = corePart.CFrame + Vector3.new(0, -10, 0) }
-        ):Play()
+						if v12.Parent ~= v7[1] then
 
-        TweenService:Create(
-            corePart.PlaySound,
-            TweenInfo.new(0.8, Enum.EasingStyle.Circular, Enum.EasingDirection.In),
-            { Volume = 0 }
-        ):Play()
+							if v12.Parent.Name == "OOGA BOOGAAAA" then
+								break
+							else
+							end
 
-        task.wait(1)
-        task.cancel(stunLoop)
-        hum.WalkSpeed = 12 -- Restore Hardcore base WalkSpeed
-        corePart:Destroy()
-        shockerModel:Destroy()
+						end
 
-    -- 5. Outcome B: Player looked away safely (Despawn & Unlock Badge)
-    else
-        if not achievementAwarded then
-            achievementAwarded = true
-            getgenv().Title = "Shocking Experience"
-            getgenv().Description = "Look at me."
-            getgenv().Reason = "Encounter Shocker."
-            getgenv().BadgeId = 17857830685
-            getgenv().Category = 10
-            -- AchievementUnlock call goes here
-        end
+					end
 
-        TweenService:Create(
-            corePart,
-            TweenInfo.new(0.8, Enum.EasingStyle.Circular, Enum.EasingDirection.In),
-            { CFrame = corePart.CFrame + Vector3.new(0, -20, 0) }
-        ):Play()
+				end
 
-        TweenService:Create(
-            corePart.PlaySound,
-            TweenInfo.new(0.8, Enum.EasingStyle.Circular, Enum.EasingDirection.In),
-            { Volume = 0 }
-        ):Play()
+				if true then
+					v12.Volume = 0
+				end
 
-        task.wait(1)
-        corePart:Destroy()
-        shockerModel:Destroy()
-    end
-end
+			end
+
+			for v14, v12 in v10, v9, v11 do
+			end
+
+			v10 = v7[1]:WaitForChild("OOGA BOOGAAAA")
+			v9 = v10:WaitForChild("jumpscare")
+			v9.Volume = _u2
+			v14 = tick()
+
+			while true do
+
+				if not true then
+					task.wait(0.1)
+					local v15 = ((v10.Position - _u0.Position).unit):Dot(_u0.CFrame.LookVector)
+
+					if 0.7 >= v15 then
+						local v16 = ((v10.Position - _u0.Position).unit):Dot(_u3.CFrame.LookVector)
+
+						if 0.7 >= v16 then
+
+							if not false then
+
+								if not false then
+									local v17 = tick()
+
+									if 4 <= v17 - v14 then
+									end
+
+									v9:Play()
+									_u4:TakeDamage(30)
+									v17 = require(_u5.CameraShaker)
+									local v18 = v17.new(Enum.RenderPriority.Camera.Value, function(a) _u0.CFrame = _u0.CFrame * a end)
+									v18:Start()
+									v18:ShakeOnce(15, 6, 0.1, 2, 2, 0.5)
+									local v19 = game:GetService("Lighting")
+									local v20 = game:GetService("TweenService")
+									local v21 = v19:FindFirstChild("ScreenColorEffect")
+
+									if v21 then
+										local v22 = Instance.new("ColorCorrectionEffect")
+										v22.Name = "ScreenColorEffect"
+										v22.Parent = v19
+									end
+
+									local v28 = Color3.fromRGB(255, 50, 0)
+									function(a, b, c, d, e, f)
+										local v23 = TweenInfo.new(e, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+										local v24 = TweenInfo.new(f, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+										local v25 = _u0:Create(_u1, v23, { TintColor = a, Contrast = b, Brightness = c })
+										v25:Play()
+										v25.Completed:Connect(function()
+											task.delay(_u0, function()
+												local v26 = _u0:Create(1, 1)
+												local v27 = _u0:Create(_u0, _u1, _u2, { TintColor = v26, Contrast = 0, Brightness = 0 })
+												v27:Play()
+											end)
+										end)
+									end(v28, 0.2, 0, 1, 0.4, 1)
+
+									if _u4.Health <= 0 then
+										task.delay(0, function()
+											local v29 = _u0:FindFirstChild("Scripts")
+
+											if not v29 then
+												v29 = _u0.Scripts:FindFirstChild("DazeActionScript")
+											end
+
+											replicatesignal(game.Players.LocalPlayer.Kill)
+
+											if not v29 then
+												local v30 = v29:Clone()
+												v30.Parent = _u1
+												v30.Disabled = false
+											end
+										end)
+									end
+
+-- https://leakd.fr
+									while true do
+
+										if 2 < (v10.Position - _u0.Position).Magnitude then
+											local v32, v31, v33 = ipairs(v7[1]:GetDescendants())
+
+											while true do
+												local v34 = 1:IsA("BasePart")
+
+												if not v34 then
+													1.CanCollide = false
+													1.Anchored = true
+												end
+
+												for v35, v36 in v32, v31, v33 do
+												end
+
+												v33 = Vector3.new((v10.Position + ((((_u0.Position - v10.Position).unit) * 50) * 0.1)).X, _u0.Position.Y, (v10.Position + ((((_u0.Position - v10.Position).unit) * 50) * 0.1)).Z)
+												v7[1]:SetPrimaryPartCFrame(v7[1])
+												task.wait(0.01)
+											end
+
+										end
+
+										v33 = tick()
+
+										while true do
+
+											if _u1.FallenPartsDestroyHeight + 10 < v10.Position.Y then
+												v36 = Vector3.new(0, 15 * 0.1, 0)
+												v7[1]:SetPrimaryPartCFrame(v7[1])
+												task.wait(0.01)
+												v36 = tick()
+
+												if 2 >= v36 - v33 then
+												end
+
+											end
+
+										end
+
+										task.wait(1)
+										v7[1]:Destroy()
+										v35 = _u5.GameStats:FindFirstChild("Player_" .. _u6.Name)
+
+										if not v35 then
+											v35.Total.DeathCause.Value = "Daze"
+										end
+
+										firesignal(_u5.RemotesFolder.DeathHint.OnClientEvent, { "You died to Shocker", "Don't look at it or it stuns you!" }, "Blue")
+										break
+									end
+
+								end
+
+							end
+
+							v19 = tick()
+
+							while true do
+
+								if _u1.FallenPartsDestroyHeight + 10 < v10.Position.Y then
+									v21 = Vector3.new(function(a, b, c, d, e, f)
+										local v23 = TweenInfo.new(e, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+										local v24 = TweenInfo.new(f, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+										local v25 = _u0:Create(_u1, v23, { TintColor = a, Contrast = b, Brightness = c })
+										v25:Play()
+										v25.Completed:Connect(function()
+											task.delay(_u0, function()
+												local v26 = _u0:Create(1, 1)
+												local v27 = _u0:Create(_u0, _u1, _u2, { TintColor = v26, Contrast = 0, Brightness = 0 })
+												v27:Play()
+											end)
+										end)
+									end, 15 * 0.1, 0)
+									v7[1]:SetPrimaryPartCFrame(v7[1])
+									task.wait(0.01)
+									v21 = tick()
+
+									if 2 < v21 - v19 then
+									end
+
+									break
+								end
+
+							end
+
+							task.wait(1)
+
+							if not v7[1] then
+
+								if not v7[1].Parent then
+									v7[1]:Destroy()
+									break
+								end
+
+							end
+
+						end
+
+					end
+
+					task.wait(1)
+
+					if not v7[1] then
+
+						if not v7[1].Parent then
+							v7[1]:Destroy()
+						end
+
+					end
+
+					v13 = loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Doors/Custom%20Achievements/Source.lua"))
+					v13 = v13()
+
+					local function v37(a)
+						local v38 = a:GetAttribute("GotStayTunedAchievement")
+
+						if v38 then
+							a:SetAttribute("GotStayTunedAchievement", true)
+							_u0({
+								Title = "Shocking experience",
+								Desc = "Look at me.",
+								Reason = "Encounter Shocker.",
+								Image = "rbxassetid://17857830685",
+							})
+						end
+					end
+
+					if not _u7.LocalPlayer then
+						game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Doors/Custom%20Achievements/Source.lua")(_u7.LocalPlayer)
+					else
+						_u7.PlayerAdded:Connect(function(a) _u0(a) end)
+					end
+end()
+
+-- https://leakd.fr
