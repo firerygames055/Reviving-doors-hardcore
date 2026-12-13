@@ -57,30 +57,30 @@ local function spawnSilence()
             WaitTime = 0,
         },
         CamShake = {
-            true,
+            false,
             {2, 10, 0.1, 1}, -- Subtle shake so it remains hard to detect
             50,
         },
         Jumpscare = {
             true,
             {
-                Image1 = "rbxassetid://11394027278",
-                Image2 = "rbxassetid://11395249153",
-                Shake = true,
+                Image1 = "rbxassetid://0",
+                Image2 = "rbxassetid://0",
+                Shake = false,
                 Sound1 = {
-                    "rbxassetid://10483790459",
+                    "rbxassetid://0",
                     { Volume = 2 },
                 },
                 Sound2 = {
-                    "rbxassetid://10483837590",
+                    "rbxassetid://116282238939992",
                     { Volume = 3 },
                 },
                 Flashing = {
                     true,
-                    Color3.fromRGB(255, 255, 255),
+                    Color3.fromRGB(37, 24, 88),
                 },
                 Tease = {
-                    true,
+                    false,
                     Min = 1,
                     Max = 3,
                 },
