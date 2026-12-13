@@ -312,7 +312,7 @@ break
 end
 end
 -- Rush backwards from LatestRoom + 1 down to the earliest loaded room (3 seconds per room)
-local secondsPerRoom = 3
+local secondsPerRoom = 2
 for roomIdx = latestVal + 1, minRoomNum, -1 do
 if killedPlayer or workspaceService:FindFirstChild("SeekMovingNewClone") or currentRooms:FindFirstChild("50") then
 break
