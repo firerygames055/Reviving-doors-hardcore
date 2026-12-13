@@ -405,7 +405,7 @@ ripe.CanCollide = false
 debris:AddItem(ripperContainer, 5)
 if not badgeAwarded then
 badgeAwarded = true
-createBadge("Torn Apart", "Dont leave too early..", "Encounter Ripper.", nil, "11816152645")
+createBadge("Torn Apart", "Dont leave too early..", "Encounter Ripper.", nil, "76538257597439")
 end
 end
 -- Execute Ripper immediately when script is run
