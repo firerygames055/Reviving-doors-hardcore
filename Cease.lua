@@ -89,7 +89,7 @@ local function spawnCease()
 	end
 
 	-- Load Cease Model (indexed with [1]!)
-	local objects = game:GetObjects("rbxassetid://12797515632")
+	local objects = game:GetObjects("rbxassetid://12262854624")
 	local ceaseContainer = objects and objects[1]
 	if not ceaseContainer then
 		warn("[Cease] Failed to load Cease model asset (12797515632).")
