@@ -1,6 +1,25 @@
---- please don't skid or steal the script
---- I worked hard on this
+---====== new guiding light music ======---
+local players = game:GetService("Players")
+local localPlayer = players.LocalPlayer
+local playerGui = localPlayer:WaitForChild("PlayerGui")
 
+local function applyGuidingLightMusic()
+	local mainUI = playerGui:WaitForChild("MainUI", 10)
+	if not mainUI then return end
+
+	local initiator = mainUI:WaitForChild("Initiator", 10)
+	local mainGame = initiator and initiator:WaitForChild("Main_Game", 10)
+	local health = mainGame and mainGame:WaitForChild("Health", 10)
+	local music = health and health:WaitForChild("Music", 10)
+	local blueMusic = music and music:FindFirstChild("Blue")
+
+	if blueMusic then
+		blueMusic.SoundId = "rbxassetid://10472612727"
+		blueMusic.Pitch = 0.55
+	end
+end
+
+applyGuidingLightMusic()
 ---====== sprint ======---
 task.spawn(function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Reviving-doors-hardcore/refs/heads/main/Sprint.lua"))()
@@ -26,27 +45,31 @@ task.wait(4)
 --- random captions
 local RANDOM_CAPTIONS = {
     "Have fun! (You won't)",
-    "Five night at freddy's. How would it be?",
+    "Five Nights at Freddy's, Is this where you want to be? I just don't get it!!! Why you want to stay?",
     "Extra help by RealCat",
     "Holy ####... Lois",
+    "Do Not",
+    "Extra help by realCat#3509",
+    "Fuck L_0 all my homies hate L_0",
+    "Who tf is joe???"
 }
 
 caption(RANDOM_CAPTIONS[math.random(#RANDOM_CAPTIONS)])
 end)
 
----====== new seek chase music ======---
+---====== new seek and seek  chase music ======---
 task.spawn(function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Reviving-doors-hardcore/refs/heads/main/New%20seek.lua"))()
 end)
 
----====== new lighting and bulb sounds ======---
+---====== new lighting, bulb sounds, and area titles ======---
 task.spawn(function()
-loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Reviving-doors-hardcore/refs/heads/main/New%20lighting%20and%20sounds.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Reviving-doors-hardcore/refs/heads/main/New%20lighting%20and%20area%20titles.lua"))()
 end)
 
----====== new figure music and area titles ======---
+---====== new figure music ======---
 task.spawn(function()
-loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Reviving-doors-hardcore/refs/heads/main/New%20figure%20music%20and%20area%20titles.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Reviving-doors-hardcore/refs/heads/main/New%20figure%20music.lua"))()
 end)
 
 ---====== Load A-90 and Dread only after the dark depths ======---
