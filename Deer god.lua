@@ -38,7 +38,7 @@ camShake:Start()
 
 -- Create Entity
 local entity = Spawner.createEntity({
-    CustomName = "Dear God",
+    CustomName = "Deer God",
     Model = "12262883448",
     Speed = 25,
     DelayTime = 0,
@@ -48,7 +48,7 @@ local entity = Spawner.createEntity({
     BreakLights = true,
     FlickerLights = {
         true, -- Enabled
-        2     -- Duration
+        40     -- Duration
     },
     Cycles = {
         Min = 1,
