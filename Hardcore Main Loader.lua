@@ -149,3 +149,58 @@ task.spawn(function()
     end
 end)
 
+---====== custom paintings ======---
+local replicatedStorage = game:GetService("ReplicatedStorage")
+
+local v26 = {
+  { "rbxassetid://11881132074", "Despair" },
+  { "rbxassetid://11881132745", "Odd feline Specimen" },
+  { "rbxassetid://11881654771", "A tryhard..." },
+  { "rbxassetid://7084794697", "him." },
+}
+
+replicatedStorage.GameData.LatestRoom.Changed:Connect(function()
+  local instance4 = workspace.CurrentRooms[replicatedStorage.GameData.LatestRoom.Value]
+  local object, v27
+
+  if instance4:FindFirstChild("Assets") then
+    local list = {}
+    local v28, v29 = instance4:FindFirstChild("Assets"):GetChildren()
+
+    for _, value11 in next, v28, v29 do
+      if value11.Name:find("Painting") then
+        table.insert(list, value11)
+      end
+    end
+
+    if #list > 0 then
+      if list[#list] then
+        object = list[#list]
+      else
+        object = list[1]
+      end
+
+      if object then
+        if object:FindFirstChild("Canvas") then
+          v27 = v26[math.random(1, #v26)]
+
+          if object:FindFirstChild("InteractPrompt") then
+            local fakeInteract = object:FindFirstChild("InteractPrompt"):Clone()
+            fakeInteract.Name = "fakeInteract"
+            fakeInteract.Parent = object
+
+            object:FindFirstChild("InteractPrompt"):Destroy()
+            fakeInteract.Triggered:Connect(function()
+              firesignal(replicatedStorage.RemotesFolder.Caption.OnClientEvent, string.gsub(
+                'This painting is titled "NAMEOFTHING"', "NAMEOFTHING", v27[2]
+              ))
+            end)
+          end
+
+          local surfaceGui = object:FindFirstChild("Canvas"):FindFirstChildOfClass("SurfaceGui")
+          surfaceGui:FindFirstChildOfClass("ImageLabel").Image = v27[1]
+        end
+      end
+    end
+  end
+end)
