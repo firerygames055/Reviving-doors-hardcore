@@ -25,7 +25,7 @@ local function unlockSilenceAchievement()
             AchievementsData.Join.Title = "Eyes Closed Ears open"
             AchievementsData.Join.Desc = "Stay silent or I wont be heard"
             AchievementsData.Join.Reason = "Encounter Silence"
-            AchievementsData.Join.BadgeId = 2129524598
+            AchievementsData.Join.BadgeId = 132736366212455
             AchievementsData.Join.Category = 10
         end
 
