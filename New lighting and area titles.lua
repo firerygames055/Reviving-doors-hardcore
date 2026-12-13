@@ -166,13 +166,18 @@ local function updateRoomStyle(room, mode)
 	end
 end
 
--- 5. Dark Room Ambience Override (Triggered when entering a dark room)
+-- 5. Dark Room Ambience Override (Only active in The Dark Depths, Door 53+)
 if workspaceService:FindFirstChild("Ambience_Dark") then
 	workspaceService.Ambience_Dark.Played:Connect(function()
+		local currentRoomNum = replicatedStorage.GameData.LatestRoom.Value
+		if currentRoomNum < 53 and not isDarkDepths then
+			return
+		end
+
 		isDarkDepths = true
 		task.wait(0.01)
 
-		local latestRoom = workspaceService.CurrentRooms:FindFirstChild(tostring(replicatedStorage.GameData.LatestRoom.Value))
+		local latestRoom = workspaceService.CurrentRooms:FindFirstChild(tostring(currentRoomNum))
 		local assets = latestRoom and latestRoom:FindFirstChild("Assets")
 		local fixtures = assets and assets:FindFirstChild("Light_Fixtures")
 		if fixtures then
@@ -199,6 +204,8 @@ local function onRoomChanged(roomNum)
 		showLocationTitle("The Dark Depths", darkDepthsMusic)
 	elseif roomNum > 52 or isDarkDepths then
 		updateRoomStyle(room, "Chandelier")
+	else
+		applyStandardHardcoreLighting()
 	end
 
 	-- Location Titles for Special Rooms
