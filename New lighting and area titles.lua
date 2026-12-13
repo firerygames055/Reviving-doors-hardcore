@@ -26,12 +26,12 @@ end
 
 -- Preload Custom Location Music
 local darkDepthsMusic = getGitSoundID(
-	"https://github.com",
+	"https://github.com/Kotyara19k-Doorsspawner/Ping-s-Dumbass-projects-/raw/refs/heads/main/Dark-Depths_Entrance.mp3",
 	"dork"
 ) or "rbxassetid://1837449237"
 
 local infirmaryMusic = getGitSoundID(
-	"https://github.com",
+	"https://github.com/Kotyara19k-Doorsspawner/Ping-s-Dumbass-projects-/raw/refs/heads/main/Ambience_Infirmary_Entrence.mp3",
 	"infermy"
 ) or "rbxassetid://1835274270"
 
