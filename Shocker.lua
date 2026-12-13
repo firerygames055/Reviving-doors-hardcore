@@ -129,7 +129,7 @@ local function SpawnEntity()
     if not LocalPlayer:GetAttribute("GotStayTunedAchievement") then
         LocalPlayer:SetAttribute("GotStayTunedAchievement", true)
         local success, CustomAchievements = pcall(function()
-            return loadstring(game:HttpGet("https://githubusercontent.com"))()
+            return loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Doors/Custom%20Achievements/Source.lua"))()
         end)
 
         if success and CustomAchievements then
