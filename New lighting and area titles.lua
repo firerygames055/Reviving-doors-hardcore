@@ -35,7 +35,7 @@ local infirmaryMusic = getGitSoundID(
 	"infermy"
 ) or "rbxassetid://1835274270"
 
--- 2. Location Title & Music Handler (Library, Dark Depths, Infirmary, Courtyard, Lonely Garden, Power Station)
+-- 2. Location Title & Music Handler
 local laTheGarden = replicatedStorage:WaitForChild("Sounds"):FindFirstChild("LA_The Garden")
 
 local function preloadLocationSound(locationName, soundId)
@@ -69,8 +69,7 @@ local function showLocationTitle(locationName, soundId)
 	end
 end
 
--- 3. Lighting & Light Fixture Modes (Separated: Standard New Lighting vs. The Dark Depths Lighting)
-local isDarkDepths = false
+-- 3. Standard Hardcore Lighting & Custom Light Stands (Doors 0 - 50)
 local customLightStandModel = nil
 pcall(function()
 	local objs = game:GetObjects("rbxassetid://12543866876")
@@ -83,16 +82,11 @@ local function applyStandardHardcoreLighting()
 	lighting.FogEnd = 800
 end
 
-local function applyDarkDepthsLighting()
-	lighting.FogColor = Color3.fromRGB(0, 0, 0)
-	lighting.FogStart = 10
-	lighting.FogEnd = 10000000
+if replicatedStorage.GameData.LatestRoom.Value < 53 then
+	applyStandardHardcoreLighting()
 end
 
--- Apply initial Standard Hardcore Lighting (Doors 0 - 52)
-applyStandardHardcoreLighting()
-
--- Replace BulbZap sound & low-health music pitch from original Hardcore
+-- Replace BulbZap sound & low-health music pitch
 task.spawn(function()
 	while task.wait(0.5) do
 		local bulbZap = replicatedStorage.Sounds:FindFirstChild("BulbZap")
@@ -108,88 +102,52 @@ pcall(function()
 	blueMusic.Pitch = 0.55
 end)
 
--- 4. Room Light Fixture & Chandelier Updater
-local function updateRoomStyle(room, mode)
-	if not room then return end
+-- 4. Early Room Custom Light Stand Swapper (Doors 0 - 50 only)
+local function applyCustomLightStands(room)
+	if not room or not customLightStandModel then return end
+	local currentDoor = replicatedStorage.GameData.LatestRoom.Value
+	if currentDoor >= 51 then return end
+
 	local assets = room:FindFirstChild("Assets")
-	if not assets then return end
-
-	if mode == "Chandelier" or isDarkDepths then
-		for _, desc in pairs(assets:GetDescendants()) do
-			if desc.Name == "Chandelier" then
-				desc:Destroy()
-			end
-		end
-	end
-
-	local fixtures = assets:FindFirstChild("Light_Fixtures")
+	local fixtures = assets and assets:FindFirstChild("Light_Fixtures")
 	if not fixtures then return end
 
-	-- In The Dark Depths (Door 53+), destroy standard light stands; before Door 51, swap to custom light stands
-	local currentDoor = replicatedStorage.GameData.LatestRoom.Value
 	for _, fixture in pairs(fixtures:GetDescendants()) do
 		if fixture.Name == "LightStand" then
-			if currentDoor < 51 and not isDarkDepths and customLightStandModel then
-				local clone = customLightStandModel:Clone()
-				clone.Parent = fixtures
+			local clone = customLightStandModel:Clone()
+			clone.Parent = fixtures
 
-				local lightFixture = clone:FindFirstChild("LightFixture")
-				local pointLight = lightFixture and lightFixture:FindFirstChild("PointLight")
-				if pointLight then
-					local function syncLightEffects()
-						local enabled = pointLight.Enabled
-						local neon = lightFixture:FindFirstChild("Neon")
-						if neon then
-							local attachm = neon:FindFirstChild("atachm")
-							local goodEffect = attachm and attachm:FindFirstChild("Ok you cannot tell me this isnt good")
-							if goodEffect then goodEffect.Enabled = enabled end
+			local lightFixture = clone:FindFirstChild("LightFixture")
+			local pointLight = lightFixture and lightFixture:FindFirstChild("PointLight")
+			if pointLight then
+				local function syncLightEffects()
+					local enabled = pointLight.Enabled
+					local neon = lightFixture:FindFirstChild("Neon")
+					if neon then
+						local attachm = neon:FindFirstChild("atachm")
+						local goodEffect = attachm and attachm:FindFirstChild("Ok you cannot tell me this isnt good")
+						if goodEffect then goodEffect.Enabled = enabled end
 
-							local brightSh = neon:FindFirstChild("Bright sh idfk")
-							local brightEmitter = brightSh and brightSh:FindFirstChildOfClass("ParticleEmitter")
-							if brightEmitter then brightEmitter.Enabled = enabled end
-						end
-						local dust = lightFixture:FindFirstChild("Dust")
-						local dustEmitter = dust and dust:FindFirstChildOfClass("ParticleEmitter")
-						if dustEmitter then dustEmitter.Enabled = enabled end
+						local brightSh = neon:FindFirstChild("Bright sh idfk")
+						local brightEmitter = brightSh and brightSh:FindFirstChildOfClass("ParticleEmitter")
+						if brightEmitter then brightEmitter.Enabled = enabled end
 					end
-
-					pointLight:GetPropertyChangedSignal("Enabled"):Connect(syncLightEffects)
-					syncLightEffects()
+					local dust = lightFixture:FindFirstChild("Dust")
+					local dustEmitter = dust and dust:FindFirstChildOfClass("ParticleEmitter")
+					if dustEmitter then dustEmitter.Enabled = enabled end
 				end
 
-				clone:PivotTo(fixture:GetPivot())
-				fixture:Destroy()
-			else
-				fixture:Destroy()
+				pointLight:GetPropertyChangedSignal("Enabled"):Connect(syncLightEffects)
+				syncLightEffects()
 			end
+
+			clone:PivotTo(fixture:GetPivot())
+			fixture:Destroy()
 		end
 	end
 end
 
--- 5. Dark Room Ambience Override (Only active in The Dark Depths, Door 53+)
-if workspaceService:FindFirstChild("Ambience_Dark") then
-	workspaceService.Ambience_Dark.Played:Connect(function()
-		local currentRoomNum = replicatedStorage.GameData.LatestRoom.Value
-		if currentRoomNum < 53 and not isDarkDepths then
-			return
-		end
-
-		isDarkDepths = true
-		task.wait(0.01)
-
-		local latestRoom = workspaceService.CurrentRooms:FindFirstChild(tostring(currentRoomNum))
-		local assets = latestRoom and latestRoom:FindFirstChild("Assets")
-		local fixtures = assets and assets:FindFirstChild("Light_Fixtures")
-		if fixtures then
-			fixtures:Destroy()
-		end
-
-		workspaceService.Ambience_Dark:Stop()
-		applyDarkDepthsLighting()
-	end)
-end
-
--- 6. Room Progression Listener (Triggers Location Titles & Switches Lighting at Door 53)
+-- 5. Location Titles Listener
 local shownInfirmary = false
 local shownCourtyard = false
 
@@ -197,20 +155,15 @@ local function onRoomChanged(roomNum)
 	local room = workspaceService.CurrentRooms:FindFirstChild(tostring(roomNum))
 	if not room then return end
 
-	-- Switch to "The Dark Depths" lighting & destroy chandeliers starting at Door 53
-	if roomNum == 53 then
-		isDarkDepths = true
-		applyDarkDepthsLighting()
-		showLocationTitle("The Dark Depths", darkDepthsMusic)
-	elseif roomNum > 52 or isDarkDepths then
-		updateRoomStyle(room, "Chandelier")
-	else
+	if roomNum < 53 then
 		applyStandardHardcoreLighting()
+		applyCustomLightStands(room)
 	end
 
-	-- Location Titles for Special Rooms
 	if roomNum == 49 then
 		showLocationTitle("The Library", "rbxassetid://1835274270")
+	elseif roomNum == 53 then
+		showLocationTitle("The Dark Depths", darkDepthsMusic)
 	elseif roomNum > 64 and roomNum < 80 and not shownInfirmary then
 		local assets = room:FindFirstChild("Assets")
 		if assets and assets:FindFirstChild("Bed_Infirmary") then
@@ -228,19 +181,7 @@ local function onRoomChanged(roomNum)
 	elseif roomNum == 100 then
 		showLocationTitle("The Abandoned Power Station", "rbxassetid://1837449237")
 	end
-
-	-- Apply room light fixture style
-	updateRoomStyle(room)
 end
 
--- Initialize on the current room & listen for every new door opened
-local initialRoomNum = replicatedStorage.GameData.LatestRoom.Value
-if initialRoomNum >= 53 then
-	isDarkDepths = true
-	applyDarkDepthsLighting()
-else
-	applyStandardHardcoreLighting()
-end
-updateRoomStyle(workspaceService.CurrentRooms:FindFirstChild(tostring(initialRoomNum)))
-
+applyCustomLightStands(workspaceService.CurrentRooms:FindFirstChild(tostring(replicatedStorage.GameData.LatestRoom.Value)))
 replicatedStorage.GameData.LatestRoom.Changed:Connect(onRoomChanged)
