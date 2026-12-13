@@ -1,118 +1,131 @@
--- Standalone Deer God Spawner (Extracted & Reconstructed from DOORS Hardcore)
+-- Reconstructed Standalone "Dear God" Entity Script for Roblox DOORS (Immediate Audio Stop)
 local Spawner = loadstring(game:HttpGet("https://raw.githubusercontent.com/DripCapybara/Test/main/Doors/Backup/Source.lua"))()
 local CameraShaker = require(game.ReplicatedStorage.CameraShaker)
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
 
--- 1. GitHub Audio Loader for "Followed..mp3"
-local function getGitSound(url, fileName)
-    local path = fileName .. ".mp3"
-    if not isfile(path) then
-        local success, audioData = pcall(function()
-            return game:HttpGet(url)
-        end)
-        if success and audioData then
-            writefile(path, audioData)
-        else
-            warn("Failed to download Deer God audio from GitHub: " .. url)
-            return nil
-        end
-    end
-
-    local sound = Instance.new("Sound")
-    local assetFunc = getcustomasset or getsynasset
-    if assetFunc then
-        sound.SoundId = assetFunc(path)
-    end
-    return sound
+-- Prevent spawning during Seek chase or Door 50 (Figure)
+if workspace:FindFirstChild("SeekMovingNewClone") or workspace.CurrentRooms:FindFirstChild("50") then
+    return
 end
 
-local baseAmbience = getGitSound(
-    "https://github.com/thelostw3r/ScriptsForMyModes/raw/refs/heads/main/Followed.mp3",
-    "followed"
-)
+getgenv().death = false
 
--- 2. Camera Shaker Setup
-local camShake = CameraShaker.new(Enum.RenderPriority.Camera.Value, function(shakeCf)
-    workspace.CurrentCamera.CFrame = workspace.CurrentCamera.CFrame * shakeCf
+-- Load the ambient/chase sound from GitHub
+local function GetGitSound(url, fileName)
+    if writefile and (getcustomasset or getsynasset) then
+        writefile(fileName .. ".mp3", game:HttpGet(url))
+        local sound = Instance.new("Sound")
+        sound.SoundId = (getcustomasset or getsynasset)(fileName .. ".mp3")
+        return sound
+    end
+    -- Fallback if executor doesn't support custom assets
+    local fallback = Instance.new("Sound")
+    fallback.SoundId = "rbxassetid://9125713501"
+    return fallback
+end
+
+local chaseSound = GetGitSound("https://github.com/thelostw3r/ScriptsForMyModes/raw/refs/heads/main/Followed.mp3", "followed")
+chaseSound.Parent = workspace
+chaseSound.Volume = 0
+chaseSound.Looped = true
+
+-- Setup Camera Shaker
+local camShake = CameraShaker.new(Enum.RenderPriority.Camera.Value, function(shakeCFrame)
+    workspace.CurrentCamera.CFrame = workspace.CurrentCamera.CFrame * shakeCFrame
 end)
 camShake:Start()
 
-local achievementUnlocked = false
-
--- 3. Deer God Spawn Function
-local function spawnDeerGod()
-    local entity = Spawner.createEntity({
-        CustomName = "Dear God",
-        Model = "rbxassetid://12262883448",
-        Speed = 25,
-        DelayTime = 0,
-        HeightOffset = 0,
-        CanKill = true,
-        KillRange = 50,
-        BreakLights = true,
-        BackwardsMovement = false,
-        FlickerLights = {
-            true, -- Enabled
-            1,    -- Duration
-        },
-        Cycles = {
-            Min = 1,
-            Max = 1,
-            WaitTime = 0,
-        },
-        CamShake = {
+-- Create Entity
+local entity = Spawner.createEntity({
+    CustomName = "Dear God",
+    Model = "12262883448",
+    Speed = 25,
+    DelayTime = 0,
+    HeightOffset = 0,
+    CanKill = true,
+    KillRange = 40,
+    BreakLights = true,
+    FlickerLights = {
+        true, -- Enabled
+        2     -- Duration
+    },
+    Cycles = {
+        Min = 1,
+        Max = 1,
+        WaitTime = 0
+    },
+    CamShake = {
+        true,
+        {5, 15, 0.1, 1},
+        100
+    },
+    Jumpscare = {
             true,
-            {3.5, 20, 0.1, 1},
-            100,
-        },
-        Jumpscare = {
-            false, -- Disabled in original Hardcore mode
-        },
-        CustomDialog = {
-            "You died to who you call Dear God...",
-            "Keep running and do not look back!",
-        },
-    })
+            {
+                Image1 = "rbxassetid://0",
+                Image2 = "rbxassetid://0",
+                Shake = true,
+                Sound1 = {
+                    "rbxassetid://0",
+                    { Volume = 2 },
+                },
+                Sound2 = {
+                    "rbxassetid://116282238939992",
+                    { Volume = 3 },
+                },
+                Flashing = {
+                    true,
+                    Color3.fromRGB(37, 24, 88),
+                },
+                Tease = {
+                    false,
+                    Min = 1,
+                    Max = 3,
+                },
+            },
+    },
+    CustomDialog = {
+        "You died to who you call Dear God...",
+        "Closets don't work so try hiding",
+        "It's form is also incomprehensible to the human eye.",
+        "So avoid eye contact"
+    }
+})
 
-    -- Clone the preloaded "followed" sound
-    local ambienceSound
-    if baseAmbience then
-        ambienceSound = baseAmbience:Clone()
-        ambienceSound.Name = "DeerGodAmbience"
-        ambienceSound.Volume = 0
-        ambienceSound.Looped = true
-        ambienceSound.Parent = workspace
-    end
-
-    entity.Debug.OnEntitySpawned = function()
-        if ambienceSound then
-            ambienceSound:Play()
-            game.TweenService:Create(ambienceSound, TweenInfo.new(2), { Volume = 0.7 }):Play()
-        end
-        camShake:ShakeSustain(CameraShaker.Presets.Earthquake)
-    end
-
-    entity.Debug.OnEntityDespawned = function()
-        camShake:StopSustained(5)
-        if ambienceSound then
-            local fadeOut = game.TweenService:Create(ambienceSound, TweenInfo.new(2), { Volume = 0, Pitch = 0 })
-            fadeOut:Play()
-            fadeOut.Completed:Connect(function()
-                ambienceSound:Destroy()
-            end)
-        end
-
-        if not achievementUnlocked then
-            achievementUnlocked = true
-            -- Original Hardcore Achievement Data:
-            -- Title: "Last Chance To Look Away"
-            -- Description: "Why are you running?"
-            -- Reason: "Survive the rare Entity called Dear God"
-            -- BadgeId: 114825307168774
-        end
-    end
-
-    Spawner.runEntity(entity)
+-- Entity Events
+entity.Debug.OnEntitySpawned = function()
+    chaseSound:Play()
+    TweenService:Create(chaseSound, TweenInfo.new(3), { Volume = 0.7 }):Play()
+    camShake:ShakeSustain(CameraShaker.Presets.Earthquake)
 end
 
--- Execute immediately when called
-spawnDeerGod()
+entity.Debug.OnEntityDespawned = function()
+    camShake:StopSustained(5)
+    
+    -- Immediately stop and remove the chase sound
+    chaseSound:Stop()
+    chaseSound:Destroy()
+
+    -- Trigger Custom Achievement if player survived
+    if getgenv().death == false then
+        local Achievements = require(Players.LocalPlayer.PlayerGui.MainUI.Initiator.Main_Game.RemoteListener.Modules.AchievementUnlock)
+        local ReplicatedStorage = game:GetService("ReplicatedStorage")
+        
+        for _, v in pairs(require(ReplicatedStorage.Achievements)) do
+            v.Title = "Last Chance To Look Away"
+            v.Desc = "Why are you running?"
+            v.Reason = "Survive the rare Entity called Dear God"
+            v.BadgeId = 2129311966
+            v.Category = 10
+        end
+        Achievements(nil, "Join")
+    end
+end
+
+entity.Debug.OnDeath = function()
+    getgenv().death = true
+end
+
+-- Run the entity
+Spawner.runEntity(entity)
