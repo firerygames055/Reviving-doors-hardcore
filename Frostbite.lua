@@ -69,7 +69,7 @@ end
 
 -- Preload your custom FrostBite freeze sound
 local baseFreezeSound = makeCustomSound(
-	"https://github.com",
+	"https://github.com/Kotyara19k-Doorsspawner/Random-files/raw/refs/heads/main/FrostBiteHasSpawnedAndFrozenTheRoom.mp3",
 	"FrostBiteFrozen"
 )
 
