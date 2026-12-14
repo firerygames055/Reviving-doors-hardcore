@@ -56,7 +56,7 @@ local function SpawnA60()
     local entity = Spawner.Create({
         Entity = {
             Name = "A-60",
-            Asset = "12263106166",
+            Asset = "rbxassetid://12263106166",
             HeightOffset = 0.5
         },
         Lights = {
