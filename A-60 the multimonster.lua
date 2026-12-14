@@ -101,9 +101,10 @@ local function SpawnA60()
         Death = {
             Type = "Guiding",
             Hints = {
-                "You died to an entity designated as A-60...",
-                "It is extremely fast and gives very little warning.",
-                "Listen closely and hide immediately!"
+                "You died to an enitity designated as A-60",
+                "It can appear at any moment, a loud scream will anounce its presence",
+                "When you hear it spawn you must stay out of its reach as soon as possible",
+                "It knows exactly where you are so hiding in different places will not work.."
             },
             Cause = "A-60"
         }
