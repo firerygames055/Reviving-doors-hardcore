@@ -47,12 +47,16 @@ local function triggerDeathMessage(messages, cause)
 	task.spawn(function()
 		for _ = 1, 50 do
 			task.wait()
-			local stats = replicatedStorage:FindFirstChild("GameStats")
-			local playerStats = stats and stats:FindFirstChild("Player_" .. localPlayer.Name)
-			if playerStats and playerStats:FindFirstChild("Total") then
-				playerStats.Total.DeathCause.Value = cause
-			end
-			firesignal(replicatedStorage.RemotesFolder.DeathHint.OnClientEvent, messages, "Blue")
+			pcall(function()
+				local stats = replicatedStorage:FindFirstChild("GameStats")
+				local playerStats = stats and stats:FindFirstChild("Player_" .. localPlayer.Name)
+				if playerStats and playerStats:FindFirstChild("Total") then
+					playerStats.Total.DeathCause.Value = cause
+				end
+				if replicatedStorage:FindFirstChild("RemotesFolder") and replicatedStorage.RemotesFolder:FindFirstChild("DeathHint") and firesignal then
+					firesignal(replicatedStorage.RemotesFolder.DeathHint.OnClientEvent, messages, "Blue")
+				end
+			end)
 		end
 	end)
 end
@@ -180,7 +184,19 @@ local function playReboundJumpscare()
 		killSound:Play()
 		task.spawn(function()
 			task.wait(0.3)
-			replicatesignal(localPlayer.Kill)
+			local char = localPlayer.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local success = pcall(function()
+				if replicatesignal and localPlayer.Kill then
+					replicatesignal(localPlayer.Kill)
+				elseif hum then
+					hum.Health = 0
+				end
+			end)
+			if not success and hum then
+				hum.Health = 0
+			end
+
 			triggerDeathMessage({
 				"You died to who you call Rebound...",
 				"He makes his presence known and keeps coming back...",
@@ -284,24 +300,24 @@ local function runReboundPass(shaker)
 	-- Line-of-Sight & Proximity Shake Loop
 	task.spawn(function()
 		while rebound and rebound.Parent and not killedPlayer do
-			task.wait(0.2)
-			local char = localPlayer.Character
-			if char and not char:GetAttribute("Hiding") then
-				if canSeePlayer(char, 50) then
-					killedPlayer = true
-					moveSound:Stop()
-					playReboundJumpscare()
-					break
-				end
-			end
-
-			if char and char:FindFirstChild("HumanoidRootPart") then
-				if (rebound.Position - char.HumanoidRootPart.Position).Magnitude <= 80 then
-					shaker:ShakeOnce(9, 8, 0.1, 2, 1, 6)
-				end
-			end
-		end
-	end)
+task.wait(0.2)
+local char = localPlayer.Character
+local isHiding = char and (char:GetAttribute("Hiding") == true or char:FindFirstChild("Hidden") ~= nil)
+if char and not isHiding then
+if canSeePlayer(char, 50) then
+killedPlayer = true
+moveSound:Stop()
+playReboundJumpscare()
+break
+end
+end
+if char and char:FindFirstChild("HumanoidRootPart") then
+if (rebound.Position - char.HumanoidRootPart.Position).Magnitude <= 80 then
+shaker:ShakeOnce(9, 8, 0.1, 2, 1, 6)
+end
+end
+end
+end)
 -- Find lowest loaded room so Rebound doesn't tween into unloaded rooms
 local currentRooms = workspaceService.CurrentRooms
 local minRoomNum = 0
@@ -311,8 +327,9 @@ minRoomNum = r
 break
 end
 end
--- Rush backwards from LatestRoom + 1 down to the earliest loaded room (3 seconds per room)
-local secondsPerRoom = 2
+-- Rush backwards from LatestRoom + 1 down to the earliest loaded room, pausing 1s at every door
+local secondsPerRoom = 1.5
+local pauseAtDoor = 1
 for roomIdx = latestVal + 1, minRoomNum, -1 do
 if killedPlayer or workspaceService:FindFirstChild("SeekMovingNewClone") or currentRooms:FindFirstChild("50") then
 break
@@ -329,6 +346,10 @@ TweenInfo.new(secondsPerRoom, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
 )
 tween:Play()
 tween.Completed:Wait()
+-- Stop at every door for 1 second before moving to the next room
+if not killedPlayer and roomIdx > minRoomNum then
+task.wait(pauseAtDoor)
+end
 end
 end
 end
