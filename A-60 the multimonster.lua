@@ -13,7 +13,7 @@ local a60Shaker = nil
 local entity = Spawner:Create({
     Entity = {
         Name = "A-60",
-        Asset = "rbxassetid://12263106166",
+        Asset = "rbxassetid://114689754707968",
         HeightOffset = 0.5
     },
     Lights = {
