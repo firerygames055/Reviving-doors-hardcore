@@ -1,23 +1,3 @@
---- 0. load frostbites attack sound after 7 seconds
-task.spawn(function()
-task.wait(7)
-    local cue1 = Instance.new("Sound")
-    cue1.Parent = workspace
-    cue1.Name = "Frostbite_Attack"
-    cue1.SoundId = "rbxassetid://127072724991408"
-    cue1.Volume = 3
-    cue1.PlaybackSpeed = 1
-    cue1.Looped = true
-    cue1:Play()
-
---- Wait until the room is changed to immedietly stop his attack sound
-game.ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
-
---- then immedietly stop his audio
-cue1:Stop()
-cue1:Destroy()
-end)
-
 --- main frostbite script
 local players = game:GetService("Players")
 local lighting = game:GetService("Lighting")
@@ -56,17 +36,37 @@ local function triggerDeathMessage(messages, cause)
 	task.spawn(function()
 		for _ = 1, 50 do
 			task.wait()
-			local stats = replicatedStorage:FindFirstChild("GameStats")
-			local playerStats = stats and stats:FindFirstChild("Player_" .. localPlayer.Name)
-			if playerStats and playerStats:FindFirstChild("Total") then
-				playerStats.Total.DeathCause.Value = cause
-			end
-			firesignal(replicatedStorage.RemotesFolder.DeathHint.OnClientEvent, messages, "Blue")
+			pcall(function()
+				local stats = replicatedStorage:FindFirstChild("GameStats")
+				local playerStats = stats and stats:FindFirstChild("Player_" .. localPlayer.Name)
+				if playerStats and playerStats:FindFirstChild("Total") then
+					playerStats.Total.DeathCause.Value = cause
+				end
+				if replicatedStorage:FindFirstChild("RemotesFolder") and replicatedStorage.RemotesFolder:FindFirstChild("DeathHint") and firesignal then
+					firesignal(replicatedStorage.RemotesFolder.DeathHint.OnClientEvent, messages, "Blue")
+				end
+			end)
 		end
 	end)
 end
 
--- 3. Main FrostBite Spawner Function
+-- 3. Heat Source Helper (Checks for lit Lighter or Candle regardless of DOORS update hierarchy)
+local function hasHeatSource(character)
+	if not character then return false end
+	for _, toolName in ipairs({"Lighter", "Candle"}) do
+		local tool = character:FindFirstChild(toolName)
+		if tool then
+			for _, descendant in ipairs(tool:GetDescendants()) do
+				if (descendant:IsA("Light") or descendant:IsA("ParticleEmitter")) and descendant.Enabled == true then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+-- 4. Main FrostBite Spawner Function
 local function spawnFrostBite()
 	if workspaceService:FindFirstChild("SeekMovingNewClone") or workspaceService.CurrentRooms:FindFirstChild("50") then
 		warn("[FrostBite] Cannot spawn during Seek chase or Door 50 Figure room.")
@@ -139,6 +139,16 @@ local function spawnFrostBite()
 	buildupShake:StartFadeOut(2.5)
 	task.wait(2)
 
+	-- Start FrostBite's attack audio right when freezing begins
+	local cue1 = Instance.new("Sound")
+	cue1.Parent = workspaceService
+	cue1.Name = "Frostbite_Attack"
+	cue1.SoundId = "rbxassetid://127072724991408"
+	cue1.Volume = 3
+	cue1.PlaybackSpeed = 1
+	cue1.Looped = true
+	cue1:Play()
+
 	-- Phase 2: Active Freezing (start dealing damage)
 	local activeShake = shaker:StartShake(2, 55, 25, nil, Vector3.new(5, 5, 5))
 	freezeTint.Enabled = true
@@ -154,28 +164,25 @@ local function spawnFrostBite()
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
 
 			if hum and hum.Health > 0 then
-				-- Check if the player has an active, lit Lighter equipped
-				local isWarm = false
-				local lighter = char:FindFirstChild("Lighter")
-				if lighter then
-					local effectsHolder = lighter:FindFirstChild("EffectsHolder")
-					local attachOn = effectsHolder and effectsHolder:FindFirstChild("AttachOn")
-					local flame = attachOn and attachOn:FindFirstChildWhichIsA("ParticleEmitter")
-					if flame and flame.Enabled == true then
-						isWarm = true
-					end
-				end
-
-				if not isWarm then
+				if not hasHeatSource(char) then
 					hum:TakeDamage(5)
 					if hum.Health < 10 then
 						isFreezing = false
-						replicatesignal(localPlayer.Kill)
+						local success = pcall(function()
+							if replicatesignal and localPlayer.Kill then
+								replicatesignal(localPlayer.Kill)
+							else
+								hum.Health = 0
+							end
+						end)
+						if not success then
+							hum.Health = 0
+						end
 						triggerDeathMessage({
 							"You died to who you call FrostBite...",
 							"He will spawn in the middle and start freezing the room.",
 							"Find something that has heat to keep you warm!",
-						},  "FrostBite")
+						}, "FrostBite")
 						break
 					end
 				end
@@ -197,6 +204,10 @@ local function spawnFrostBite()
 	-- Phase 3: Wait until the player opens the next door to despawn FrostBite
 	replicatedStorage.GameData.LatestRoom:GetPropertyChangedSignal("Value"):Wait()
 	isFreezing = false
+
+	-- Immediately stop attack audio when room changes
+	cue1:Stop()
+	cue1:Destroy()
 
 	activeShake:StartFadeOut(15)
 	buildupShake:StartFadeOut(1)
@@ -255,3 +266,4 @@ end
 
 -- Execute FrostBite immediately when script is run
 spawnFrostBite()
+
