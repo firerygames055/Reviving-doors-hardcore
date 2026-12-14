@@ -81,11 +81,11 @@ local function SpawnA60()
             Reversed = false
         },
         Rebounding = {
-            Enabled = false,
+            Enabled = true,
             Type = "Ambush",
-            Min = 1,
-            Max = 1,
-            Delay = 0.05
+            Min = 3,
+            Max = 5,
+            Delay = 2
         },
         Damage = {
             Enabled = true,
