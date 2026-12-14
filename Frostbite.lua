@@ -1,3 +1,24 @@
+--- 0. load frostbites attack sound after 7 seconds
+task.spawn(function()
+task.wait(7)
+    local cue1 = Instance.new("Sound")
+    cue1.Parent = workspace
+    cue1.Name = "Frostbite_Attack"
+    cue1.SoundId = "rbxassetid://127072724991408"
+    cue1.Volume = 3
+    cue1.PlaybackSpeed = 1
+    cue1.Looped = true
+    cue1:Play()
+
+--- Wait until the room is changed to immedietly stop his attack sound
+game.ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
+
+--- then immedietly stop his audio
+cue1:Stop()
+cue1:Destroy()
+end)
+
+--- main frostbite script
 local players = game:GetService("Players")
 local lighting = game:GetService("Lighting")
 local replicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,29 +51,7 @@ workspaceService.CurrentRooms.ChildAdded:Connect(function(room)
 	setupRoomNodes(room)
 end)
 
--- 2. Helper Functions (Custom GitHub Audio & Death Message)
-local function makeCustomSound(url, fileName)
-	local fullName = tostring(fileName) .. ".mp3"
-	if not isfile(fullName) then
-		local ok, data = pcall(function()
-			return game:HttpGet(url)
-		end)
-		if ok and data then
-			writefile(fullName, data)
-		else
-			warn("[FrostBite] Failed to download custom sound: " .. url)
-			return nil
-		end
-	end
-
-	local assetFunc = getcustomasset or getsynasset
-	if not assetFunc then return nil end
-
-	local sound = Instance.new("Sound")
-	sound.SoundId = assetFunc(fullName)
-	return sound
-end
-
+-- 2. Death Message Helper
 local function triggerDeathMessage(messages, cause)
 	task.spawn(function()
 		for _ = 1, 50 do
@@ -66,12 +65,6 @@ local function triggerDeathMessage(messages, cause)
 		end
 	end)
 end
-
--- Preload your custom FrostBite freeze sound
-local baseFreezeSound = makeCustomSound(
-	"https://github.com/Kotyara19k-Doorsspawner/Random-files/raw/refs/heads/main/FrostBiteHasSpawnedAndFrozenTheRoom.mp3",
-	"FrostBiteFrozen"
-)
 
 -- 3. Main FrostBite Spawner Function
 local function spawnFrostBite()
@@ -146,16 +139,7 @@ local function spawnFrostBite()
 	buildupShake:StartFadeOut(2.5)
 	task.wait(2)
 
-	-- Phase 2: Active Freezing (Play custom freeze audio & start dealing damage)
-	local activeFreezeSound
-	if baseFreezeSound then
-		activeFreezeSound = baseFreezeSound:Clone()
-		activeFreezeSound.Name = "FrostBiteFreezeAudio"
-		activeFreezeSound.Volume = 3
-		activeFreezeSound.Parent = workspaceService
-		activeFreezeSound:Play()
-	end
-
+	-- Phase 2: Active Freezing (start dealing damage)
 	local activeShake = shaker:StartShake(2, 55, 25, nil, Vector3.new(5, 5, 5))
 	freezeTint.Enabled = true
 	tweenService:Create(freezeTint, TweenInfo.new(7), {
@@ -191,7 +175,7 @@ local function spawnFrostBite()
 							"You died to who you call FrostBite...",
 							"He will spawn in the middle and start freezing the room.",
 							"Find something that has heat to keep you warm!",
-						}, "FrostBite")
+						},  "FrostBite")
 						break
 					end
 				end
@@ -220,11 +204,6 @@ local function spawnFrostBite()
 	frostyNew["Static Effect"]:Stop()
 	frostyNew.Ambience:Stop()
 	frostyNew.AmbienceFar:Stop()
-
-	if activeFreezeSound then
-		activeFreezeSound:Stop()
-		activeFreezeSound:destroy()
-	end
 
 	-- Distorted despawn scream
 	local despawnScream = Instance.new("Sound", frostyNew)
