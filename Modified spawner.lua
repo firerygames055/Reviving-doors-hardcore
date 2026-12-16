@@ -1,5 +1,5 @@
 -- Credit to Guestly for making the crucifix only usable once
--- Jumpscare mechanic integrated by request
+-- Jumpscare mechanic integrated + fixed (held death, z-order)
 
 if getgenv().VynixuEntitySpawnerV2 then return getgenv().VynixuEntitySpawnerV2 end
 
@@ -108,11 +108,10 @@ local CONST = {
                 Hints = {"Death", "Hints", "Go", "Here"},
                 Cause = ""
             },
-            -- >>> NEW: Built-in jumpscare config <<<
             Jumpscare = {
-                Enabled = false, -- set true to play jumpscare on lethal damage
-                Image1 = "rbxassetid://10601028487", -- tease face
-                Image2 = "rbxassetid://10657365540", -- final scare face
+                Enabled = false,
+                Image1 = "rbxassetid://10601028487",
+                Image2 = "rbxassetid://10657365540",
                 Shake = true,
                 Sound1 = {2663254285, {Volume = 12}},
                 Sound2 = {7837535984, {Volume = 14}},
@@ -255,7 +254,7 @@ local function PlayerHasItemEquipped(name: string): boolean
     return false
 end
 
--- >>> Jumpscare helper <<<
+-- >>> Jumpscare helpers <<<
 local function LoadJumpscareSound(data)
     local sound = Instance.new("Sound")
     local id = tostring(data[1])
@@ -287,6 +286,7 @@ local function PlayJumpscare(config)
     gui.Name = "JumpscareGui"
     gui.IgnoreGuiInset = true
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    gui.DisplayOrder = 999999   -- >>> renders above death screen
     gui.Parent = CoreGui
 
     local bg = Instance.new("Frame")
@@ -294,7 +294,7 @@ local function PlayJumpscare(config)
     bg.BackgroundColor3 = Color3.new(0, 0, 0)
     bg.BorderSizePixel = 0
     bg.BackgroundTransparency = 0
-    bg.ZIndex = 999
+    bg.ZIndex = 999999
     bg.Parent = gui
 
     local face = Instance.new("ImageLabel")
@@ -304,6 +304,7 @@ local function PlayJumpscare(config)
     face.BackgroundTransparency = 1
     face.Image = config.Image1
     face.ResampleMode = Enum.ResamplerMode.Pixelated
+    face.ZIndex = 1000000
     face.Parent = bg
 
     local screenY = gui.AbsoluteSize.Y
@@ -363,7 +364,7 @@ local function PlayJumpscare(config)
 end
 
 local function CrucifixEntity(entity: any, tool: Tool)
-    -- (unchanged from original)
+    -- unchanged from original
     task.spawn(function()
         task.wait(0.2)
         local Players = game:GetService("Players")
@@ -509,6 +510,32 @@ local function IsPlayerProtected(): boolean
     return (tick() - LastRespawn) <= LocalPlayer:GetAttribute("SpawnProtection")
 end
 
+-- >>> FIXED DamagePlayer <<<
+local function ApplyDeathHintsAndCause(config)
+    if #config.Death.Hints > 0 then
+        PlayerGui.MainUI.Death:GetPropertyChangedSignal("Visible"):Wait()
+        local colour
+        for name, values in next, Storage.DeathTypes do
+            if table.find(values, config.Death.Type:lower()) then colour = name end
+        end
+        if not colour then
+            for _, c in next, PlayerGui.MainUI.Initiator.Main_Game.Health.Music:GetChildren() do
+                if c.Name:lower() == config.Death.Type:lower() then colour = c.Name end
+            end
+        end
+        if not colour then colour = "Blue" end
+        if firesignal then
+            firesignal(Remotes.DeathHint.OnClientEvent, config.Death.Hints, colour)
+        else
+            warn(debug.traceback("function 'firesignal' not supported by exploit, ignoring death hints"))
+        end
+    end
+    local cause = config.Death.Cause
+    if typeof(cause) == "string" and cause ~= "" then
+        GameStats["Player_".. LocalPlayer.Name].Total.DeathCause.Value = cause
+    end
+end
+
 local function DamagePlayer(entity: any)
     if Humanoid.Health <= 0 or IsPlayerProtected() then return end
     local config = entity.Config
@@ -516,41 +543,27 @@ local function DamagePlayer(entity: any)
 
     task.spawn(entity.RunCallback, entity, "OnDamagePlayer", newHealth)
 
+    -- LETHAL + Jumpscare enabled: hold the kill until jumpscare + DeathDelay finish
+    if newHealth <= 0 and config.Jumpscare and config.Jumpscare.Enabled then
+        Humanoid.Health = 1  -- keep player alive so the death screen doesn't cut the scare
+
+        task.spawn(function()
+            PlayJumpscare(config.Jumpscare)             -- yields until jumpscare GUI is destroyed
+            task.wait(config.Damage.DeathDelay or 0)    -- optional extra delay after scare
+            Humanoid.Health = 0                         -- now actually die
+            ApplyDeathHintsAndCause(config)
+        end)
+        return
+    end
+
+    -- Non-lethal, or lethal without jumpscare: normal path
     if newHealth <= 0 then
         task.wait(config.Damage.DeathDelay or 0)
     end
-
     Humanoid.Health = newHealth
 
     if newHealth == 0 then
-        -- >>> Trigger built-in jumpscare if enabled <<<
-        if config.Jumpscare and config.Jumpscare.Enabled then
-            task.spawn(PlayJumpscare, config.Jumpscare)
-        end
-
-        if #config.Death.Hints > 0 then
-            PlayerGui.MainUI.Death:GetPropertyChangedSignal("Visible"):Wait()
-            local colour
-            for name, values in next, Storage.DeathTypes do
-                if table.find(values, config.Death.Type:lower()) then colour = name end
-            end
-            if not colour then
-                for _, c in next, PlayerGui.MainUI.Initiator.Main_Game.Health.Music:GetChildren() do
-                    if c.Name:lower() == config.Death.Type:lower() then colour = c.Name end
-                end
-            end
-            if not colour then colour = "Blue" end
-            if firesignal then
-                firesignal(Remotes.DeathHint.OnClientEvent, config.Death.Hints, colour)
-            else
-                warn(debug.traceback("function 'firesignal' not supported by exploit, ignoring death hints"))
-            end
-        end
-
-        local cause = config.Death.Cause
-        if typeof(cause) == "string" and cause ~= "" then
-            GameStats["Player_".. LocalPlayer.Name].Total.DeathCause.Value = cause
-        end
+        ApplyDeathHintsAndCause(config)
     end
 end
 
