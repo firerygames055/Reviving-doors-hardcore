@@ -1,6 +1,3 @@
--- Credit to Guestly for making the crucifix only usable once
--- Jumpscare mechanic integrated + fixed (held death, z-order)
-
 if getgenv().VynixuEntitySpawnerV2 then return getgenv().VynixuEntitySpawnerV2 end
 
 loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Functions.lua"))()
@@ -274,8 +271,6 @@ end
 local function PlayJumpscare(config)
     if not config.Enabled then return end
 
-    local TweenService = game:GetService("TweenService")
-
     pcall(function()
         if CoreGui:FindFirstChild("JumpscareGui") then
             CoreGui.JumpscareGui:Destroy()
@@ -286,10 +281,12 @@ local function PlayJumpscare(config)
     gui.Name = "JumpscareGui"
     gui.IgnoreGuiInset = true
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    gui.DisplayOrder = 999999   -- >>> renders above death screen
+    gui.DisplayOrder = 999999
     gui.Parent = CoreGui
 
+    -- >>> BACKGROUND FRAME (for flashing) <<<
     local bg = Instance.new("Frame")
+    bg.Name = "Background"
     bg.Size = UDim2.new(1, 0, 1, 0)
     bg.BackgroundColor3 = Color3.new(0, 0, 0)
     bg.BorderSizePixel = 0
@@ -298,6 +295,7 @@ local function PlayJumpscare(config)
     bg.Parent = gui
 
     local face = Instance.new("ImageLabel")
+    face.Name = "Face"
     face.AnchorPoint = Vector2.new(0.5, 0.5)
     face.Position = UDim2.new(0.5, 0, 0.5, 0)
     face.Size = UDim2.new(0, 150, 0, 150)
@@ -315,16 +313,7 @@ local function PlayJumpscare(config)
     if config.Sound1 then sound1 = LoadJumpscareSound(config.Sound1) end
     if config.Sound2 then sound2 = LoadJumpscareSound(config.Sound2) end
 
-    if config.Tease and config.Tease[1] then
-        local loops = math.random(config.Tease.Min, config.Tease.Max)
-        if sound1 then sound1:Play() end
-        for _ = 1, loops do
-            task.wait(math.random(10, 20) / 100)
-            local grow = (maxSize - minSize) / loops
-            face.Size = face.Size + UDim2.new(0, grow, 0, grow)
-        end
-    end
-
+    -- >>> FLASHING (fixed: uses bg, runs during tease) <<<
     if config.Flashing and config.Flashing[1] then
         task.spawn(function()
             while gui.Parent do
@@ -334,6 +323,16 @@ local function PlayJumpscare(config)
                 task.wait(math.random(25, 100) / 1000)
             end
         end)
+    end
+
+    if config.Tease and config.Tease[1] then
+        local loops = math.random(config.Tease.Min, config.Tease.Max)
+        if sound1 then sound1:Play() end
+        for _ = 1, loops do
+            task.wait(math.random(10, 20) / 100)
+            local grow = (maxSize - minSize) / loops
+            face.Size = face.Size + UDim2.new(0, grow, 0, grow)
+        end
     end
 
     if config.Shake then
@@ -510,7 +509,6 @@ local function IsPlayerProtected(): boolean
     return (tick() - LastRespawn) <= LocalPlayer:GetAttribute("SpawnProtection")
 end
 
--- >>> FIXED DamagePlayer <<<
 local function ApplyDeathHintsAndCause(config)
     if #config.Death.Hints > 0 then
         PlayerGui.MainUI.Death:GetPropertyChangedSignal("Visible"):Wait()
@@ -543,20 +541,23 @@ local function DamagePlayer(entity: any)
 
     task.spawn(entity.RunCallback, entity, "OnDamagePlayer", newHealth)
 
-    -- LETHAL + Jumpscare enabled: hold the kill until jumpscare + DeathDelay finish
+    -- LETHAL + Jumpscare enabled: hold kill until jumpscare + DeathDelay finish
     if newHealth <= 0 and config.Jumpscare and config.Jumpscare.Enabled then
-        Humanoid.Health = 1  -- keep player alive so the death screen doesn't cut the scare
+        Humanoid.Health = 1
 
         task.spawn(function()
-            PlayJumpscare(config.Jumpscare)             -- yields until jumpscare GUI is destroyed
-            task.wait(config.Damage.DeathDelay or 0)    -- optional extra delay after scare
-            Humanoid.Health = 0                         -- now actually die
+            if typeof(config.Jumpscare.Custom) == "function" then
+                config.Jumpscare.Custom()
+            else
+                PlayJumpscare(config.Jumpscare)
+            end
+            task.wait(config.Damage.DeathDelay or 0)
+            Humanoid.Health = 0
             ApplyDeathHintsAndCause(config)
         end)
         return
     end
 
-    -- Non-lethal, or lethal without jumpscare: normal path
     if newHealth <= 0 then
         task.wait(config.Damage.DeathDelay or 0)
     end
