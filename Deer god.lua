@@ -135,10 +135,4 @@ entity.Debug.OnDamagePlayer = function(newHealth)
 end
 
 -- ====== Run Entity ====== --
-while true do
-    task.wait(385)
-    if game:GetService("ReplicatedStorage").GameData.LatestRoom.Value ~= 50 then
-        Spawner:Run(entity)
-    end
-end
-end)
+Spawner:Run(entity)
