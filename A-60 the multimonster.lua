@@ -1,193 +1,363 @@
--- ============================================
--- A-60 独立实体脚本（修复版）
--- 提取自 Doors Hardcore 脚本
--- ============================================
-
+--- Assigners
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local HttpService = game:GetService("HttpService")
+local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
 
-local player = Players.LocalPlayer
-local char = player.Character or player.CharacterAdded:Wait()
-local humanoid = char:WaitForChild("Humanoid")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
 
--- ========== A-60 配置 ==========
-local A60_MODEL_ID      = "12263106166"          -- A-60 模型
-local A60_SPEED         = 350                    -- 速度
-local A60_DELAY         = 3                      -- 延迟
-local A60_HEIGHT_OFFSET = 0.5                    -- 高度偏移
-local A60_CAN_KILL      = false                  -- Hardcore 中为 false（只吓不死）
-local SPAWN_INTERVAL    = 680                    -- 刷新间隔（秒）
+-- Helpers
+local function makeSound(url, name)
+    if not isfile(name .. ".mp3") then
+        writefile(name .. ".mp3", game:HttpGet(url))
+    end
+    local sound = Instance.new("Sound")
+    sound.SoundId = (getcustomasset or getsynasset)(name .. ".mp3")
+    return sound
+end
 
--- 音效与图片
-local A60_SCARE_SOUND_ID = "rbxassetid://7757472223"   -- 惊吓/消散音效
-local A60_IMAGE_1        = "rbxassetid://11394048190"
-local A60_IMAGE_2        = "rbxassetid://11395251069"
+local function deathMessage(hints, cause)
+    task.spawn(function()
+        for _ = 1, 50 do
+            task.wait()
+            ReplicatedStorage.GameStats["Player_" .. LocalPlayer.Name].Total.DeathCause.Value = cause
+            firesignal(ReplicatedStorage.RemotesFolder.DeathHint.OnClientEvent, hints, "Blue")
+        end
+    end)
+end
 
--- 成就
-local A60_BADGE_ID   = 2129311962
-local A60_TITLE      = "A nostalgic fright..."
-local A60_DESC       = "Might Come back..."
-local A60_REASON     = "Encounter and survive the rare Entity called A-60"
-local A60_CATEGORY   = 10
+local function createBadge(title, description, reason, badgeId)
+    getgenv().Title = title
+    getgenv().Description = description
+    getgenv().Reason = reason
+    getgenv().BadgeId = badgeId
+    getgenv().Category = 10
+end
 
--- ========== 音频下载与适配（修复部分） ==========
--- 原脚本的 updt / GetGitSoundID 在反混淆后已损坏
--- 这里用 writefile + getcustomasset/getsynasset 重建
+-- Randomized A-60 jumpscare
+local function playA60Jumpscare()
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "A60JumpscareGui"
+    screenGui.IgnoreGuiInset = true
+    screenGui.DisplayOrder = 999999
+    screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
-local function loadCustomSound(fileName, url)
-    -- 如果执行器不支持 writefile，直接返回 rbxassetid
-    if not writefile then
-        warn("[A-60] 执行器不支持 writefile，无法下载自定义音频")
-        return A60_SCARE_SOUND_ID
+    local scareFace = Instance.new("ImageLabel")
+    scareFace.Name = "JumpscareEnd"
+    scareFace.BackgroundTransparency = 1
+    scareFace.Position = UDim2.new(0.468, 0, 0.455, 0)
+    scareFace.Size = UDim2.new(0.064, 0, 0.088, 0)
+    scareFace.Image = "rbxassetid://0"
+    scareFace.ImageColor3 = Color3.fromRGB(255, 0, 4)
+    scareFace.Parent = screenGui
+
+    local fullFrame = Instance.new("ImageLabel")
+    fullFrame.Name = "Full"
+    fullFrame.BackgroundTransparency = 1
+    fullFrame.Position = UDim2.new(-0.061, 0, -0.224, 0)
+    fullFrame.Size = UDim2.new(1.122, 0, 1.447, 0)
+    fullFrame.Image = "http://www.roblox.com/asset/?id=11151804223"
+    fullFrame.ImageTransparency = 1
+    fullFrame.Parent = screenGui
+
+    local camShaker = require(ReplicatedStorage.CameraShaker).new(
+        Enum.RenderPriority.Camera.Value,
+        function(cf)
+            Camera.CFrame = Camera.CFrame * cf
+        end
+    )
+    camShaker:Start()
+
+    local a60Model = workspace:FindFirstChild("A-60")
+    local rushNew = a60Model and a60Model:FindFirstChild("RushNew")
+
+    local a60Scare = nil
+    if rushNew then
+        a60Scare = rushNew:Clone()
+        a60Scare.Name = "A-60_SCARE"
+        a60Scare.Parent = Camera
+
+        for _, d in pairs(a60Scare:GetDescendants()) do
+            if d:IsA("Sound") then d:Destroy() end
+        end
+
+        task.spawn(function()
+            while a60Scare.Parent do
+                local ids = a60Scare:FindFirstChild("IMAGEIDS")
+                if ids then
+                    local children = ids:GetChildren()
+                    if #children > 0 then
+                        local pick = children[math.random(1, #children)]
+                        local main = a60Scare:FindFirstChild("Main")
+                        local face = main and main:FindFirstChild("Face")
+                        if face and pick:IsA("ImageLabel") then
+                            face.Texture = pick.Image
+                        end
+                    end
+                end
+                task.wait(Random.new():NextNumber(0, 0.02))
+            end
+        end)
+
+        local closeOffset = Vector3.new(0, -1.2, -5)
+        task.spawn(function()
+            local keepClose = true
+            while keepClose and a60Scare.Parent do
+                RunService.RenderStepped:Wait()
+                a60Scare.CFrame = a60Scare.CFrame:Lerp(
+                    Camera.CFrame * CFrame.new(closeOffset), 0.8
+                )
+            end
+            TweenService:Create(a60Scare, TweenInfo.new(1), {
+                CFrame = Camera.CFrame * CFrame.new(Vector3.new(0, -1.2, 45)),
+            }):Play()
+        end)
     end
 
-    local path = fileName .. ".mp3"
+    local scream = makeSound(
+        "https://github.com/Kotyara19k-Doorsspawner/Random-files/blob/main/A60JumpscareOld.mp3?raw=true",
+        "asixtyScareOmg"
+    )
+    scream.Parent = workspace
+    scream.Volume = 6
+    scream:Play()
 
-    -- 下载音频（如果文件不存在）
-    if isfile and not isfile(path) then
-        local ok, data = pcall(function()
-            return game:HttpGet(url, true)
-        end)
-        if ok and data then
-            writefile(path, data)
-        else
-            warn("[A-60] 音频下载失败: " .. url)
-            return A60_SCARE_SOUND_ID
+    camShaker:ShakeOnce(25, 25, 0, 4, 90, 60)
+
+    local cc = Instance.new("ColorCorrectionEffect", Lighting)
+    TweenService:Create(cc, TweenInfo.new(0.5), {
+        Brightness = 0.2,
+        Contrast = 0.2,
+        Saturation = -0.2,
+        TintColor = Color3.fromRGB(255, 0, 4),
+    }):Play()
+
+    task.wait(0.5)
+
+    if a60Scare then
+        local main = a60Scare:FindFirstChild("Main")
+        local face = main and main:FindFirstChild("Face")
+        if face then
+            scareFace.Image = face.Texture
         end
     end
 
-    -- 适配 getcustomasset（现代执行器）或 getsynasset（旧执行器）
-    local assetId
-    if getcustomasset then
-        assetId = getcustomasset(path)
-    elseif getsynasset then
-        assetId = getsynasset(path)
-    else
-        warn("[A-60] 执行器不支持 getcustomasset/getsynasset")
-        return A60_SCARE_SOUND_ID
-    end
+    TweenService:Create(scareFace, TweenInfo.new(0.5), {
+        Size = fullFrame.Size,
+        Position = fullFrame.Position,
+        Rotation = math.random(-20, 20),
+    }):Play()
 
-    return assetId
+    TweenService:Create(cc, TweenInfo.new(10), {
+        Brightness = 0,
+        Contrast = 0,
+        Saturation = 0,
+        TintColor = Color3.fromRGB(255, 255, 255),
+    }):Play()
+
+    replicatesignal(LocalPlayer.Kill)
+    deathMessage({
+        "You died to an enitity designated as A-60",
+        "It can appear at any moment, a loud scream will anounce its presence",
+        "When you hear it spawn you must stay out of its reach as soon as possible",
+        "It knows exactly where you are so hiding in different places will not work..",
+    }, "A-60")
+
+    task.wait(0.5)
+    TweenService:Create(scareFace, TweenInfo.new(0.5), { ImageTransparency = 1 }):Play()
+    if a60Scare then Debris:AddItem(a60Scare, 1) end
+    Debris:AddItem(screenGui, 2)
 end
 
--- 下载 A-60 惊吓音效（来自 Hardcore 脚本的 GitHub 源）
--- 注意：原脚本的 URL 指向一个 mp3，这里保留原始地址
-local A60_GITHUB_SOUND_URL = "https://github.com/Noonie1/goob/blob/main/A-60jumpscare%20(1).mp3?raw=true"
-local A60_SCARE_ASSET = loadCustomSound("a60_scare", A60_GITHUB_SOUND_URL)
+-- Entity creation + callbacks
+local function createA60()
+    local Spawner = loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Reviving-doors-hardcore/refs/heads/main/Modified%20spawner.lua"))()
 
--- ========== 工具函数 ==========
-local function seekActive()
-    return workspace:FindFirstChild("SeekMovingNewClone") ~= nil
-end
-
--- ========== 实体库加载 ==========
-local EntityLib = loadstring(game:HttpGet(
-    "https://raw.githubusercontent.com/DripCapybara/Test/main/Doors/Backup/Source.lua"
-))()
-
--- ========== 成就解锁辅助 ==========
-local AchievementUnlock = require(
-    player.PlayerGui.MainUI.Initiator.Main_Game.RemoteListener.Modules.AchievementUnlock
-)
-
-local function unlockA60Achievement()
-    getgenv().Title       = A60_TITLE
-    getgenv().Description = A60_DESC
-    getgenv().Reason      = A60_REASON
-    getgenv().BadgeId     = A60_BADGE_ID
-    getgenv().Category    = A60_CATEGORY
-    AchievementUnlock(nil, "Join")
-end
-
--- ========== 核心生成函数 ==========
-local function spawnA60()
-    if seekActive() then
-        return
-    end
-
-    getgenv().a60Death = false
-
-    local entity = EntityLib.createEntity({
-        Model          = A60_MODEL_ID,
-        Speed          = A60_SPEED,
-        DelayTime      = A60_DELAY,
-        HeightOffset   = A60_HEIGHT_OFFSET,
-        CanKill        = A60_CAN_KILL,
-        FlickerLights  = true,
-        Cycles         = true,
-        CamShake       = true,
-        Jumpscare      = true,
-        CustomDialog   = true,
+    local entity = Spawner:Create({
+        Entity = {
+            Name = "A-60",
+            Asset = "rbxassetid://12797548771",
+            HeightOffset = 0.5
+        },
+        Movement = {
+            Speed = 250,
+            Delay = 3,
+            Reversed = true
+        },
+        Damage = {
+            Enabled = false,
+            Range = 100,
+            Amount = 125,
+            IgnoreHiding = false,
+            DeathDelay = 0
+        },
+        Rebounding = {
+            Enabled = true,
+            Type = "Ambush",
+            Min = 3,
+            Max = 5,
+            Delay = 1
+        },
+        Lights = {
+            Flicker = { Enabled = false, Duration = 4 },
+            Shatter = false,
+            Repair = false
+        },
+        Earthquake = { Enabled = false },
+        CameraShake = {
+            Enabled = true,
+            Range = 50,
+            Values = {30, 30, 0.1, 1}
+        },
+        Crucifixion = {
+            Type = "Curious",
+            Enabled = true,
+            Range = 40,
+            Resist = false,
+            Break = true
+        },
+        Death = {
+            Type = "Guiding",
+            Hints = {
+                "You died to an entity designated as A-60",
+                "It can appear at any moment, a loud scream will announce its presence",
+                "When you hear it spawn you must stay out of its reach as soon as possible",
+                "It knows exactly where you are so hiding in different places will not work.."
+            },
+            Cause = "A-60"
+        },
+        Jumpscare = {
+            Enabled = false,
+            Image1 = "rbxassetid://11394048190",
+            Image2 = "rbxassetid://11395251069",
+            Shake = true,
+            Sound1 = {10483790459, {Volume = 0.5}},
+            Sound2 = {10483837590, {Volume = 0.5}},
+            Flashing = { true, Color3.fromRGB(255, 0, 0) },
+            Tease = { true, Min = 1, Max = 3 }
+        }
     })
 
-    -- 实体消散时的效果（完全还原 Hardcore 逻辑）
-    entity.Debug.OnEntityDespawned = function()
-        local snd = Instance.new("Sound")
-        snd.SoundId = A60_SCARE_ASSET
-        snd.Pitch = 0.1
-        snd.Volume = 10
-        snd.Parent = workspace
-        snd:Play()
-        game.Debris:AddItem(snd, 25)
+    print("[A60] Entity created:", entity ~= nil)
 
-        -- 红色色差淡出
-        local cc = Instance.new("ColorCorrectionEffect", Lighting)
-        cc.Name = "A60_Despawn"
-        cc.TintColor = Color3.fromRGB(255, 0, 4)
-        cc.Saturation = -0.7
-        cc.Contrast = 0.2
-        game.Debris:AddItem(cc, 40)
+    local alive = true  
 
-        TweenService:Create(cc, TweenInfo.new(1), {
+    entity.Debug.OnSpawned = function()
+        local rushNew = workspace:FindFirstChild("A-60"):FindFirstChild("RushNew")
+        print("[A60] spawned, RushNew:", rushNew.Name)
+
+        local killed = false
+        local function checkHit(character, range)
+            if killed then return end
+
+            local origin = rushNew.Position
+            local dir = (character.HumanoidRootPart.Position - origin).unit
+            local hit = workspace:FindPartOnRay(Ray.new(origin, dir * range), rushNew)
+
+            if hit and hit:IsDescendantOf(character) then
+                killed = true
+
+                if workspace:FindFirstChild("SeekMovingNewClone") then
+                    return
+                end
+
+                for _, d in pairs(rushNew:GetDescendants()) do
+                    if d:IsA("Sound") then d:Destroy() end
+                end
+
+                task.spawn(playA60Jumpscare)
+                return true
+            end
+            return false
+        end
+
+        task.spawn(function()
+            while alive do
+                task.wait(0.5)
+                local char = LocalPlayer.Character
+                if char and not char:GetAttribute("Hiding") then
+                    checkHit(char, 50)
+                end
+            end
+        end)
+
+        task.spawn(function()
+            rushNew.Static:Play()
+            rushNew.Static.Pitch = 1.6
+
+            while alive and RunService.Heartbeat:Wait() do
+                local ids = rushNew.IMAGEIDS:GetChildren()
+                local pick = ids[math.random(1, #ids)]
+                rushNew.Main.Face.Texture = pick.Image
+                task.wait(Random.new():NextNumber(0, 0.07))
+            end
+        end)
+    end
+
+    entity.Debug.OnDespawned = function()
+        alive = false
+        local despawnSound = Instance.new("Sound")
+        despawnSound.SoundId = "rbxassetid://7757472223"
+        despawnSound.Pitch = 0.1
+        despawnSound.Volume = 10
+        despawnSound.Parent = workspace
+        despawnSound:Play()
+        Debris:AddItem(despawnSound, 25)
+
+        task.spawn(function()
+            while despawnSound.Playing do
+                task.wait(0.5)
+                local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildWhichIsA("Humanoid")
+                if hum and hum.Health == 0 then
+                    despawnSound:Destroy()
+                end
+            end
+        end)
+
+        local despawnTint = Instance.new("ColorCorrectionEffect", Lighting)
+        despawnTint.Name = "Despawn"
+        despawnTint.TintColor = Color3.fromRGB(255, 0, 4)
+        despawnTint.Saturation = -0.7
+        despawnTint.Contrast = 0.2
+        TweenService:Create(despawnTint, TweenInfo.new(15), {
             TintColor = Color3.fromRGB(255, 255, 255),
             Saturation = 0,
             Contrast = 0,
         }):Play()
+        Debris:AddItem(despawnTint, 40)
+        TweenService:Create(despawnSound, TweenInfo.new(23), { Volume = 0 }):Play()
 
-        TweenService:Create(snd, TweenInfo.new(1), { Volume = 0 }):Play()
+        local camShaker = require(ReplicatedStorage.CameraShaker).new(
+            Enum.RenderPriority.Camera.Value,
+            function(cf)
+                Camera.CFrame = Camera.CFrame * cf
+            end
+        )
+        camShaker:Start()
+        camShaker:ShakeOnce(5, 45, 0.1, 20, 2, 20)
 
-        -- 镜头震动
-        local CameraShaker = require(ReplicatedStorage.CameraShaker)
-        local shaker = CameraShaker.new(Enum.RenderPriority.Camera.Value, function(cf)
-            workspace.CurrentCamera.CFrame = workspace.CurrentCamera.CFrame * cf
-        end)
-        shaker:Start()
-        shaker:ShakeOnce(5, 45, 0.1, 20, 2, 20)
-
-        -- 成就判定
-        if getgenv().a60Death then
-            unlockA60Achievement()
+        if getgenv().death ~= true then
+            createBadge(
+                "A nostalgic fight...",
+                "Might Come back...",
+                "Encounter and survive the rare Entity called A-60",
+                110592293391287
+            )
         end
     end
 
-    entity.Debug.OnEntityStartMoving = function() end
-    entity.Debug.OnDeath = function()
-        getgenv().a60Death = true
+    entity.Debug.OnStartMoving = function()
+        print("Entity has started moving")
     end
 
-    EntityLib.runEntity(entity)
-
-    -- 惊吓/ teaser 叠加层
-    EntityLib.runEntity({
-        Image1   = A60_IMAGE_1,
-        Image2   = A60_IMAGE_2,
-        Shake    = true,
-        Sound1   = A60_SCARE_ASSET,
-        Sound2   = A60_SCARE_ASSET,
-        Flashing = true,
-        Tease    = true,
-    })
+    Spawner:Run(entity)
 end
 
--- ========== 循环启动 ==========
-task.spawn(function()
-    while true do
-        task.wait(SPAWN_INTERVAL)
-        spawnA60()
-    end
+-- Run A-60
+createA60()
+end
 end)
-
-print("[A-60] 独立脚本已加载，每 " .. SPAWN_INTERVAL .. " 秒尝试生成一次")
