@@ -50,12 +50,17 @@ local function triggerDeathMessage(messages, cause)
 	end)
 end
 
--- 3. Heat Source Helper (Checks for lit Lighter or Candle regardless of DOORS update hierarchy)
+-- 3. Heat Source Helper (Checks for lit Lighter, Candle, or nearby lit Fireplace)
 local function hasHeatSource(character)
 	if not character then return false end
+
+	-- Check equipped tools (Lighter or Candle)
 	for _, toolName in ipairs({"Lighter", "Candle"}) do
 		local tool = character:FindFirstChild(toolName)
 		if tool then
+			if tool:GetAttribute("Enabled") == true or tool:GetAttribute("Lit") == true or tool:GetAttribute("On") == true then
+				return true
+			end
 			for _, descendant in ipairs(tool:GetDescendants()) do
 				if (descendant:IsA("Light") or descendant:IsA("ParticleEmitter")) and descendant.Enabled == true then
 					return true
@@ -63,6 +68,35 @@ local function hasHeatSource(character)
 			end
 		end
 	end
+
+	-- Check if standing within 12 studs of a lit fireplace/fire in the current room
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if root then
+		local latestRoom = workspaceService.CurrentRooms:FindFirstChild(tostring(replicatedStorage.GameData.LatestRoom.Value))
+		if latestRoom then
+			for _, obj in ipairs(latestRoom:GetDescendants()) do
+				-- Legacy Roblox Fire object
+				if obj:IsA("Fire") and obj.Enabled and obj.Parent and obj.Parent:IsA("BasePart") then
+					if (obj.Parent.Position - root.Position).Magnitude <= 12 then
+						return true
+					end
+				end
+
+				-- Modern DOORS Fireplace models using PointLight / ParticleEmitter
+				if (obj:IsA("Model") or obj:IsA("BasePart")) and string.lower(obj.Name):find("fireplace") then
+					local firePos = obj:IsA("BasePart") and obj.Position or obj:GetPivot().Position
+					if (firePos - root.Position).Magnitude <= 12 then
+						for _, sub in ipairs(obj:GetDescendants()) do
+							if (sub:IsA("Light") or sub:IsA("ParticleEmitter") or sub:IsA("Fire")) and sub.Enabled == true then
+								return true
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
 	return false
 end
 
@@ -96,21 +130,32 @@ local function spawnFrostBite()
 	frostyNew.CanCollide = false
 	local attachment = frostyNew:WaitForChild("Attachment")
 
-	-- Position FrostBite in the center of the current room
+	-- Position FrostBite in the dead center of the current room
 	local currentRoom = workspaceService.CurrentRooms:FindFirstChild(tostring(replicatedStorage.GameData.LatestRoom.Value))
 	if currentRoom then
 		setupRoomNodes(currentRoom)
+		local targetCFrame = nil
+
+		local entrance = currentRoom:FindFirstChild("RoomEntrance")
+		local exit = currentRoom:FindFirstChild("RoomExit")
 		local nodes = currentRoom:FindFirstChild("Nodes")
-		local centerPart = currentRoom:FindFirstChild("Base") or currentRoom:FindFirstChild("RoomEntrance")
-		if nodes and #nodes:GetChildren() > 0 then
-			local midIdx = math.floor(#nodes:GetChildren() / 2)
-			if midIdx > 0 and nodes:FindFirstChild(tostring(midIdx)) then
-				centerPart = nodes[tostring(midIdx)]
-			end
+
+		if nodes and #nodes:GetChildren() >= 3 then
+			local nodeList = nodes:GetChildren()
+			table.sort(nodeList, function(a, b)
+				return (tonumber(a.Name) or 0) < (tonumber(b.Name) or 0)
+			end)
+			local midNode = nodeList[math.ceil(#nodeList / 2)]
+			targetCFrame = midNode.CFrame
+		elseif entrance and exit then
+			local midPos = (entrance.Position + exit.Position) / 2
+			targetCFrame = CFrame.new(midPos)
+		else
+			local boxCFrame, _ = currentRoom:GetBoundingBox()
+			targetCFrame = boxCFrame
 		end
-		if centerPart then
-			frostyNew.CFrame = centerPart.CFrame + Vector3.new(0, 11, 0)
-		end
+
+		frostyNew.CFrame = targetCFrame + Vector3.new(0, 11, 0)
 	end
 
 	-- Create blue freezing ColorCorrection effect
@@ -140,14 +185,14 @@ local function spawnFrostBite()
 	task.wait(2)
 
 	-- Start FrostBite's attack audio right when freezing begins
-	local cue1 = Instance.new("Sound")
-	cue1.Parent = workspaceService
-	cue1.Name = "Frostbite_Attack"
-	cue1.SoundId = "rbxassetid://127072724991408"
-	cue1.Volume = 3
-	cue1.PlaybackSpeed = 1
-	cue1.Looped = true
-	cue1:Play()
+	local frostythesnowman = Instance.new("Sound")
+	frostythesnowman.Parent = workspaceService
+	frostythesnowman.Name = "Frostbite_Attack"
+	frostythesnowman.SoundId = "rbxassetid://127072724991408"
+	frostythesnowman.Volume = 3
+	frostythesnowman.PlaybackSpeed = 1
+	frostythesnowman.Looped = true
+	frostythesnowman:Play()
 
 	-- Phase 2: Active Freezing (start dealing damage)
 	local activeShake = shaker:StartShake(2, 55, 25, nil, Vector3.new(5, 5, 5))
@@ -206,8 +251,8 @@ local function spawnFrostBite()
 	isFreezing = false
 
 	-- Immediately stop attack audio when room changes
-	cue1:Stop()
-	cue1:Destroy()
+	frostythesnowman:Stop()
+	frostythesnowman:Destroy()
 
 	activeShake:StartFadeOut(15)
 	buildupShake:StartFadeOut(1)
@@ -252,18 +297,15 @@ local function spawnFrostBite()
 
 	attachment.BlackTrai3l.Enabled = false
 	attachment.BlackTrai2l.Enabled = false
-	attachment.smoke.Enabled = false
-
-	task.wait(2)
-	frostBiteContainer:Destroy()
-
-	local clearTint = tweenService:Create(freezeTint, TweenInfo.new(7), {
-		TintColor = Color3.new(1, 1, 1),
-	})
-	clearTint:Play()
-	debris:AddItem(freezeTint, 8)
+    attachment.smoke.Enabled = false
+task.wait(2)
+frostBiteContainer:Destroy()
+local clearTint = tweenService:Create(freezeTint, TweenInfo.new(7), {
+TintColor = Color3.new(1, 1, 1),
+})
+clearTint:Play()
+debris:AddItem(freezeTint, 8)
 end
 
--- Execute FrostBite immediately when script is run
+-- Execute FrostBite
 spawnFrostBite()
-
