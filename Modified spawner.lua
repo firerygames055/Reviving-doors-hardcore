@@ -1,3 +1,5 @@
+--- tried once again to fix the flash error hope it works this time
+
 if getgenv().VynixuEntitySpawnerV2 then return getgenv().VynixuEntitySpawnerV2 end
 
 loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Functions.lua"))()
@@ -105,6 +107,7 @@ local CONST = {
                 Hints = {"Death", "Hints", "Go", "Here"},
                 Cause = ""
             },
+            -- >>> Jumpscare: Flashing now ON by default <<<
             Jumpscare = {
                 Enabled = false,
                 Image1 = "rbxassetid://10601028487",
@@ -112,7 +115,8 @@ local CONST = {
                 Shake = true,
                 Sound1 = {2663254285, {Volume = 12}},
                 Sound2 = {7837535984, {Volume = 14}},
-                Flashing = { false, Color3.fromRGB(0,0,0) },
+                -- { Enabled, FlashColor, UseCameraColorCorrection }
+                Flashing = { true, Color3.fromRGB(255, 0, 0), true },
                 Tease = { true, Min = 19.5, Max = 19.5 }
             }
         },
@@ -313,15 +317,28 @@ local function PlayJumpscare(config)
     if config.Sound1 then sound1 = LoadJumpscareSound(config.Sound1) end
     if config.Sound2 then sound2 = LoadJumpscareSound(config.Sound2) end
 
-    -- >>> FLASHING (fixed: uses bg, runs during tease) <<<
+    -- >>> FLASHING (fixed: tints face, background, and optionally camera) <<<
+    local colorCorrection
     if config.Flashing and config.Flashing[1] then
+        local flashColor = config.Flashing[2] or Color3.fromRGB(255, 0, 0)
+        local useCC = config.Flashing[3] ~= false -- default true
+        if useCC then
+            colorCorrection = Instance.new("ColorCorrectionEffect")
+            colorCorrection.Name = "JumpscareFlashCC"
+            colorCorrection.Parent = Camera
+        end
         task.spawn(function()
             while gui.Parent do
-                bg.BackgroundColor3 = config.Flashing[2]
+                bg.BackgroundColor3 = flashColor
+                face.ImageColor3 = flashColor
+                if colorCorrection then colorCorrection.TintColor = flashColor end
                 task.wait(math.random(25, 100) / 1000)
                 bg.BackgroundColor3 = Color3.new(0, 0, 0)
+                face.ImageColor3 = Color3.new(1, 1, 1)
+                if colorCorrection then colorCorrection.TintColor = Color3.new(1, 1, 1) end
                 task.wait(math.random(25, 100) / 1000)
             end
+            if colorCorrection then colorCorrection:Destroy() end
         end)
     end
 
@@ -360,6 +377,7 @@ local function PlayJumpscare(config)
     gui:Destroy()
     if sound1 then sound1:Destroy() end
     if sound2 then sound2:Destroy() end
+    if colorCorrection then colorCorrection:Destroy() end
 end
 
 local function CrucifixEntity(entity: any, tool: Tool)
