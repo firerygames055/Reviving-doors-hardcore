@@ -12,7 +12,9 @@
                                                                        \______/  
 
 Also credits to dripocapy for making the OG spawner for hardcore. This is just a fixed version
+my pc is soo slow rn 😭
 ]]--
+
 -- Services
 
 local Players = game:GetService("Players")
@@ -35,7 +37,9 @@ local FindPartOnRayWithIgnoreList = workspace.FindPartOnRayWithIgnoreList
 local WorldToViewportPoint = Camera.WorldToViewportPoint
 
 local SelfModules = {
-	DefaultConfig = loadstring(game:HttpGet("https://raw.githubusercontent.com/DripCapybara/Test/main/Doors/Backup/DefaultConfig.lua"))(),
+	DefaultConfig = loadstring(game:HttpGet(
+		"https://githubusercontent.com"
+	))(),
 }
 
 local ModuleScripts = {
@@ -450,7 +454,12 @@ Spawner.createEntity = function(config)
 			or entityModel:FindFirstChildWhichIsA("BasePart", true)
 
 		if entityModel.PrimaryPart then
-			entityModel.PrimaryPart.Anchored = true
+			for _, part in ipairs(entityModel:GetDescendants()) do
+				if part:IsA("BasePart") then
+					part.Anchored = (part == entityModel.PrimaryPart)
+					part.CanCollide = false
+				end
+			end
 
 			if config.CustomName then
 				entityModel.Name = config.CustomName
@@ -475,14 +484,11 @@ Spawner.createEntity = function(config)
 			}
 		end
 	end
-
-	warn("Spawner: Failed to create entity model or PrimaryPart!")
-	safeDestroy(entityModel)
-	return nil
+warn("Spawner: Failed to create entity model or PrimaryPart!")
+safeDestroy(entityModel)
+return nil
 end
-
 -- Jumpscare
-
 Spawner.runJumpscare = function(config)
 local image1 = LoadCustomAsset(config.Image1)
 local image2 = LoadCustomAsset(config.Image2)
@@ -612,6 +618,12 @@ if not entityModel.PrimaryPart then
 safeDestroy(entityModel)
 warn("Spawner: Entity has no PrimaryPart!")
 return
+end
+for _, part in ipairs(entityModel:GetDescendants()) do
+if part:IsA("BasePart") then
+part.Anchored = (part == entityModel.PrimaryPart)
+part.CanCollide = false
+end
 end
 local backwards = entityTable.Config.BackwardsMovement
 local startIndex = backwards and #nodes or 1
@@ -815,6 +827,7 @@ WaitTime = 0,
 local minCycles = math.max(1, tonumber(cyclesConfig.Min) or 1)
 local maxCycles = math.max(minCycles, tonumber(cyclesConfig.Max) or minCycles)
 local totalCycles = math.random(minCycles, maxCycles)
+local waitTime = math.max(0, tonumber(cyclesConfig.WaitTime) or 0)
 local direction = backwards and -1 or 1
 local function followRoute(moveDir)
 local visited = {}
@@ -864,18 +877,18 @@ followRoute(direction)
 if not entityModel.Parent then
 break
 end
-if cyclesConfig.Max > 1 and cycle < totalCycles then
-if cyclesConfig.WaitTime and cyclesConfig.WaitTime > 0 then
-task.wait(tonumber(cyclesConfig.WaitTime))
+if maxCycles > 1 and cycle < totalCycles then
+if waitTime > 0 then
+task.wait(waitTime)
 end
 followRoute(-direction)
 end
 task.spawn(entityTable.Debug.OnEntityFinishedRebound)
-if cycle < totalCycles and cyclesConfig.WaitTime and cyclesConfig.WaitTime > 0 then
-task.wait(tonumber(cyclesConfig.WaitTime))
+if cycle < totalCycles and waitTime > 0 then
+task.wait(waitTime)
 end
 end
--- Cleanup
+-- Immediate Cleanup & Despawn
 if entityModel:GetAttribute("NoAI") then
 return
 end
@@ -885,11 +898,6 @@ connection:Disconnect()
 end
 end
 task.spawn(entityTable.Debug.OnEntityDespawned)
-if entityModel.PrimaryPart then
-entityModel.PrimaryPart.Anchored = false
-entityModel.PrimaryPart.CanCollide = false
-end
-task.wait(6)
 safeDestroy(entityModel)
 EntityConnections[entityModel] = nil
 end
