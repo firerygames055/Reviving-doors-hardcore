@@ -37,7 +37,7 @@ local FindPartOnRayWithIgnoreList = workspace.FindPartOnRayWithIgnoreList
 local WorldToViewportPoint = Camera.WorldToViewportPoint
 
 local SelfModules = {
-	DefaultConfig = loadstring(game:HttpGet("https://raw.githubusercontent.com/DripCapybara/Test/main/Doors/Backup/DefaultConfig.lua"))(),
+	DefaultConfig = loadstring(game:HttpGet("https://githubusercontent.com"))(),
 }
 
 local ModuleScripts = {
@@ -337,7 +337,7 @@ end
 
 Spawner.createEntity = function(config)
 	for i, v in next, SelfModules.DefaultConfig do
-		if config[i] == nil then
+		if config[i] == nil and config[i:lower()] == nil then
 			config[i] = v
 		end
 	end
@@ -433,55 +433,47 @@ Spawner.createEntity = function(config)
 		end
 
 		if model then
-			warn("Spawner: Downloaded asset is not a Model:", model.ClassName)
-			safeDestroy(model)
-		else
-			warn("Spawner: Downloaded asset returned no objects.")
-		end
-
-		return nil
-	end
-
-	local entityModel = GetGitModel(
-		config.Model,
-		"CustomModel_" .. tostring(math.random(1, 100000000))
-	)
-
-	if entityModel and entityModel:IsA("Model") then
-		entityModel.PrimaryPart = entityModel.PrimaryPart
-			or entityModel:FindFirstChildWhichIsA("BasePart", true)
-
-		if entityModel.PrimaryPart then
-			for _, part in ipairs(entityModel:GetDescendants()) do
-				if part:IsA("BasePart") then
-					part.Anchored = (part == entityModel.PrimaryPart)
-					part.CanCollide = false
-				end
-			end
-
-			if config.CustomName then
-				entityModel.Name = config.CustomName
-			end
-
-			entityModel:SetAttribute("IsCustomEntity", true)
-			entityModel:SetAttribute("NoAI", false)
-
-			return {
-				Model = entityModel,
-				Config = config,
-
-				Debug = {
-					OnEntitySpawned = function() end,
-					OnEntityDespawned = function() end,
-					OnEntityStartMoving = function() end,
-					OnEntityFinishedRebound = function() end,
-					OnEntityEnteredRoom = function() end,
-					OnLookAtEntity = function() end,
-					OnDeath = function() end,
-				},
-			}
-		end
-	end
+        warn("Spawner: Downloaded asset is not a Model:", model.ClassName)
+safeDestroy(model)
+else
+warn("Spawner: Downloaded asset returned no objects.")
+end
+return nil
+end
+local entityModel = GetGitModel(
+config.Model,
+"CustomModel_" .. tostring(math.random(1, 100000000))
+)
+if entityModel and entityModel:IsA("Model") then
+entityModel.PrimaryPart = entityModel.PrimaryPart
+or entityModel:FindFirstChildWhichIsA("BasePart", true)
+if entityModel.PrimaryPart then
+for _, part in ipairs(entityModel:GetDescendants()) do
+if part:IsA("BasePart") then
+part.Anchored = (part == entityModel.PrimaryPart)
+part.CanCollide = false
+end
+end
+if config.CustomName then
+entityModel.Name = config.CustomName
+end
+entityModel:SetAttribute("IsCustomEntity", true)
+entityModel:SetAttribute("NoAI", false)
+return {
+Model = entityModel,
+Config = config,
+Debug = {
+OnEntitySpawned = function() end,
+OnEntityDespawned = function() end,
+OnEntityStartMoving = function() end,
+OnEntityFinishedRebound = function() end,
+OnEntityEnteredRoom = function() end,
+OnLookAtEntity = function() end,
+OnDeath = function() end,
+},
+}
+end
+end
 warn("Spawner: Failed to create entity model or PrimaryPart!")
 safeDestroy(entityModel)
 return nil
@@ -817,15 +809,25 @@ end
 end)
 task.spawn(entityTable.Debug.OnEntityStartMoving)
 -- Route Movement
-local cyclesConfig = entityTable.Config.Cycles or {
-Min = 1,
-Max = 1,
-WaitTime = 0,
-}
-local minCycles = math.max(1, tonumber(cyclesConfig.Min) or 1)
-local maxCycles = math.max(minCycles, tonumber(cyclesConfig.Max) or minCycles)
-local totalCycles = math.random(minCycles, maxCycles)
-local waitTime = math.max(0, tonumber(cyclesConfig.WaitTime) or 0)
+local cfg = entityTable.Config
+local reboundData = cfg.Rebounding or cfg.rebounding or cfg.Cycles or cfg.cycles
+local totalCycles = 1
+local waitTime = 0
+if type(reboundData) == "table" then
+local isEnabled = (reboundData.Enabled ~= false) and (reboundData.enabled ~= false) and (reboundData[1] ~= false)
+if isEnabled then
+local minR = math.max(1, tonumber(reboundData.Min or reboundData.min or reboundData[2]) or 1)
+local maxR = math.max(minR, tonumber(reboundData.Max or reboundData.max or reboundData[3]) or minR)
+totalCycles = math.random(minR, maxR)
+waitTime = math.max(0, tonumber(reboundData.Delay or reboundData.delay or reboundData.WaitTime or reboundData.waitTime or reboundData[4]) or 0)
+end
+elseif reboundData == true then
+local minR = math.max(1, tonumber(cfg.Min or cfg.min) or 2)
+local maxR = math.max(minR, tonumber(cfg.Max or cfg.max) or minR)
+totalCycles = math.random(minR, maxR)
+waitTime = math.max(0, tonumber(cfg.Delay or cfg.delay or cfg.WaitTime or cfg.waitTime) or 0)
+end
+print("Spawner: Rebounding cycles =", totalCycles, "| Delay =", waitTime)
 local direction = backwards and -1 or 1
 local function followRoute(moveDir)
 local visited = {}
@@ -875,7 +877,7 @@ followRoute(direction)
 if not entityModel.Parent then
 break
 end
-if maxCycles > 1 and cycle < totalCycles then
+if totalCycles > 1 then
 if waitTime > 0 then
 task.wait(waitTime)
 end
