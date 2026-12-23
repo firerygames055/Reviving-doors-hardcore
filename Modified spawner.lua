@@ -37,7 +37,7 @@ local FindPartOnRayWithIgnoreList = workspace.FindPartOnRayWithIgnoreList
 local WorldToViewportPoint = Camera.WorldToViewportPoint
 
 local SelfModules = {
-	DefaultConfig = loadstring(game:HttpGet("https://githubusercontent.com"))(),
+	DefaultConfig = loadstring(game:HttpGet("https://raw.githubusercontent.com/DripCapybara/Test/main/Doors/Backup/DefaultConfig.lua"))(),
 }
 
 local ModuleScripts = {
