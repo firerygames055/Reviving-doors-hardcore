@@ -1,3 +1,7 @@
+--- Prevent dread from spawning at door 50 (which is still impossible) and door 100
+local LatestRoom = game:GetService("ReplicatedStorage").GameData.LatestRoom
+if LatestRoom.Value ~= 50 and LatestRoom.Value ~= 100 then
+
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
