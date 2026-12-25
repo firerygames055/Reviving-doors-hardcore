@@ -7,7 +7,7 @@
 	Extra help: Extra help by RealCat#3509
 	Credits to: Dripocapy and Voxy356
 	Fixer: Noob_Playzz
-	Obfuscated by: Prometheus Rust
+	Obfuscated by: Zerofuscator
 	
 --]]
 
