@@ -1,0 +1,1 @@
+Hi so this project is about fixing doors hardcore made by Noonie and ping. Noonie and ping both have quit scripting so other people have to continue the hardcore legacy, and I'm one of them. I have currently fully fixed hardcore and I'm done for now. And if Lsplash every updated the game I'll be ready with a fix. Multiplayer supported!
