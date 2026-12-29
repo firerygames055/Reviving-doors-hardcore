@@ -11,11 +11,10 @@
                                                                       |  $$$$$$/
                                                                        \______/
 
-This is a spawner for Doors
-Now it relies on defaultconfigs
-This update brought=
-built in die on look function
-built in no closet function
+This is a modified spawner for Doors
+It brings back the old create entity and debug
+also adds some new features such as die on look and die in closets
+also the best part... A built in jumpscare option!
 --]]
 
 -- Services
@@ -40,7 +39,7 @@ local FindPartOnRayWithIgnoreList = workspace.FindPartOnRayWithIgnoreList
 local WorldToViewportPoint = Camera.WorldToViewportPoint
 
 local SelfModules = {
-	DefaultConfig = loadstring(game:HttpGet("https://raw.githubusercontent.com/DripCapybara/Test/main/Doors/Backup/DefaultConfig.lua"))(),
+	DefaultConfig = loadstring(game:HttpGet("https://github.com/firerygames055/EntitySpawner/blob/main/Modified%20Spawner%20DefaultConfig.lua?raw=true"))(),
 }
 
 local ModuleScripts = {
@@ -96,54 +95,19 @@ local function getBlueDeathMusic()
 	return nil
 end
 
--- Death Hint Helpers  [NEW]
+-- Death Hint  [FIXED]
 
-local function pickDialog(customDialog)
-	-- Accept a string, a table of strings, or nil.
-	if type(customDialog) == "string" then
-		return customDialog
-	end
-	if type(customDialog) == "table" and #customDialog > 0 then
-		-- Random pick. (Change to a sequential counter if you prefer cycling.)
-		return customDialog[math.random(1, #customDialog)]
-	end
-	return "You died."
-end
-
-local function normalizeColor(color)
-	-- Map config color -> the two values the game's death-hint UI accepts.
-	local c = string.lower(tostring(color or "blue"))
-	if c == "yellow" or c == "curiouslight" then
-		return "Yellow"
-	end
-	return "Blue" -- blue / guidinglight / anything else
-end
-
-local function findDeathHintRemote()
-	local remotesFolder = ReSt:FindFirstChild("RemotesFolder")
-	local entityInfo = ReSt:FindFirstChild("EntityInfo")
-	return (remotesFolder and remotesFolder:FindFirstChild("DeathHint"))
-		or (entityInfo and entityInfo:FindFirstChild("DeathHint"))
-		or ReSt:FindFirstChild("DeathHint", true)
-end
-
-local function fireDeathHint(customDialog, color)
-	local deathHint = findDeathHintRemote()
-	if not deathHint then
-		warn("Spawner: DeathHint remote not found in ReplicatedStorage!")
+local function fireDeathHint(customDialog)
+	if type(customDialog) ~= "table" or #customDialog == 0 then
 		return
 	end
-	local msg = pickDialog(customDialog)
-	local col = normalizeColor(color)
-	task.delay(0.25, function()
-		if firesignal then
-			firesignal(deathHint.OnClientEvent, msg, col)
-		elseif getconnections then
-			for _, connection in ipairs(getconnections(deathHint.OnClientEvent)) do
-				connection:Fire(msg, col)
-			end
-		end
-	end)
+	local bricks = ReSt:FindFirstChild("Bricks")
+	local deathHint = bricks and bricks:FindFirstChild("DeathHint")
+	if not deathHint then
+		warn("Spawner: ReplicatedStorage.Bricks.DeathHint not found!")
+		return
+	end
+	firesignal(deathHint.OnClientEvent, customDialog)
 end
 
 -- Asset Loader
@@ -518,18 +482,28 @@ Spawner.createEntity = function(config)
 			entityModel:SetAttribute("IsCustomEntity", true)
 			entityModel:SetAttribute("NoAI", false)
 
+			-- [PATCH] Merge config.Debug over the default no-op Debug table
+			local debugTable = {
+				OnEntitySpawned = function() end,
+				OnEntityDespawned = function() end,
+				OnEntityStartMoving = function() end,
+				OnEntityFinishedRebound = function() end,
+				OnEntityEnteredRoom = function() end,
+				OnLookAtEntity = function() end,
+				OnDeath = function() end,
+			}
+			if type(config.Debug) == "table" then
+				for k, v in next, config.Debug do
+					if type(v) == "function" then
+						debugTable[k] = v
+					end
+				end
+			end
+
 			return {
 				Model = entityModel,
 				Config = config,
-				Debug = {
-					OnEntitySpawned = function() end,
-					OnEntityDespawned = function() end,
-					OnEntityStartMoving = function() end,
-					OnEntityFinishedRebound = function() end,
-					OnEntityEnteredRoom = function() end,
-					OnLookAtEntity = function() end,
-					OnDeath = function() end,
-				},
+				Debug = debugTable,
 			}
 		end
 	end
@@ -829,11 +803,7 @@ Spawner.runEntity = function(entityTable)
 				entityModel.PrimaryPart.Position
 			)
 
-			-- ================================================================
-			-- [NEW] DieOnLook
-			-- Kills the player when they look at the entity.
-			-- Independent of CanKill. Respects hiding unless NoHiding is true.
-			-- ================================================================
+			-- Die on look function
 			if onScreen
 				and entityTable.Config.DieOnLook
 				and not deathInProgress then
@@ -902,11 +872,8 @@ Spawner.runEntity = function(entityTable)
 							deathCause.Value = entityModel.Name
 						end
 
-						-- [FIXED] Death hint: correct (string, string) signature
-						fireDeathHint(
-							entityTable.Config.CustomDialog,
-							entityTable.Config.Color
-						)
+						-- Death hints
+						fireDeathHint(entityTable.Config.CustomDialog)
 
 						task.spawn(function()
 							local blueMusic = getBlueDeathMusic()
@@ -941,27 +908,26 @@ Spawner.runEntity = function(entityTable)
 				task.spawn(entityTable.Debug.OnLookAtEntity)
 			end
 
-			-- ================================================================
-			-- [PATCHED] Kill Player (range kill)
-			-- NoHiding: if true, entity can kill a hiding player.
-			-- ================================================================
+			-- Kill mechanics
 			local victimCharacter = Char
 			local victimHumanoid = victimCharacter
 				and victimCharacter:FindFirstChildOfClass("Humanoid")
 			local isHiding = victimCharacter
 				and victimCharacter:GetAttribute("Hiding") == true
 			local hidingProtects = not entityTable.Config.NoHiding
+			local inRange = (playerRoot.Position - entityModel.PrimaryPart.Position).Magnitude
+				<= (entityTable.Config.KillRange or 0)
 
 			if entityTable.Config.CanKill
 				and not deathInProgress
 				and victimCharacter
 				and victimCharacter.Parent
 				and not victimCharacter:GetAttribute("IsDead")
+				and not victimCharacter:GetAttribute("Invincible")
 				and (not isHiding or not hidingProtects)
 				and victimHumanoid
 				and victimHumanoid.Health > 0
-				and (playerRoot.Position - entityModel.PrimaryPart.Position).Magnitude
-					<= (entityTable.Config.KillRange or 0) then
+				and (inRange or (isHiding and not hidingProtects)) then
 
 				deathInProgress = true
 
@@ -1015,11 +981,8 @@ Spawner.runEntity = function(entityTable)
 						deathCause.Value = entityModel.Name
 					end
 
-					-- [FIXED] Death hint: correct (string, string) signature
-					fireDeathHint(
-						entityTable.Config.CustomDialog,
-						entityTable.Config.Color
-					)
+					-- Death hint
+					fireDeathHint(entityTable.Config.CustomDialog)
 
 					task.spawn(function()
 						local blueMusic = getBlueDeathMusic()
