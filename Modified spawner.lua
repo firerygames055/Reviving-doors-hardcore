@@ -12,7 +12,6 @@
                                                                        \______/  
 
 Also credits to dripocapy for making the OG spawner for hardcore. This is just a fixed version
-my pc is soo slow rn 😭
 ]]--
 
 -- Services
@@ -37,7 +36,7 @@ local FindPartOnRayWithIgnoreList = workspace.FindPartOnRayWithIgnoreList
 local WorldToViewportPoint = Camera.WorldToViewportPoint
 
 local SelfModules = {
-	DefaultConfig = loadstring(game:HttpGet("https://raw.githubusercontent.com/DripCapybara/Test/main/Doors/Backup/DefaultConfig.lua"))(),
+	DefaultConfig = loadstring(game:HttpGet("https://githubusercontent.com"))(),
 }
 
 local ModuleScripts = {
@@ -433,7 +432,7 @@ Spawner.createEntity = function(config)
 		end
 
 		if model then
-        warn("Spawner: Downloaded asset is not a Model:", model.ClassName)
+warn("Spawner: Downloaded asset is not a Model:", model.ClassName)
 safeDestroy(model)
 else
 warn("Spawner: Downloaded asset returned no objects.")
@@ -755,9 +754,7 @@ and entityTable.Config.Jumpscare[1] then
 Spawner.runJumpscare(entityTable.Config.Jumpscare[2])
 end
 task.spawn(entityTable.Debug.OnDeath)
-if victimHumanoid and victimHumanoid.Parent then
-victimHumanoid.Health = 0
-end
+-- Set DeathCause before and after Health = 0 so server doesn't overwrite it
 local gameStats = ReSt:FindFirstChild("GameStats")
 local playerStats = gameStats
 and gameStats:FindFirstChild("Player_" .. Plr.Name)
@@ -766,17 +763,40 @@ local deathCause = total and total:FindFirstChild("DeathCause")
 if deathCause then
 deathCause.Value = entityModel.Name
 end
-if entityTable.Config.CustomDialog
-and #entityTable.Config.CustomDialog > 0 then
+if victimHumanoid and victimHumanoid.Parent then
+victimHumanoid.Health = 0
+end
+if deathCause then
+task.delay(0.15, function()
+if deathCause and deathCause.Parent then
+deathCause.Value = entityModel.Name
+end
+end)
+end
+-- Fixed Guiding Light DeathHint (supports RemotesFolder + EntityInfo)
+local customDialog = entityTable.Config.CustomDialog
+or entityTable.Config.customDialog
+if customDialog and #customDialog > 0 then
+local remotesFolder = ReSt:FindFirstChild("RemotesFolder")
 local entityInfo = ReSt:FindFirstChild("EntityInfo")
-local deathHint = entityInfo
-and entityInfo:FindFirstChild("DeathHint")
-if deathHint then
-firesignal(
-deathHint.OnClientEvent,
-entityTable.Config.CustomDialog,
-"Blue"
-)
+local deathHint = (remotesFolder and remotesFolder:FindFirstChild("DeathHint"))
+or (entityInfo and entityInfo:FindFirstChild("DeathHint"))
+or ReSt:FindFirstChild("DeathHint", true)
+if deathHint and deathHint:IsA("RemoteEvent") then
+task.spawn(function()
+task.wait(0.25)
+if firesignal then
+pcall(firesignal, deathHint.OnClientEvent, customDialog, "Blue")
+elseif getconnections then
+for _, conn in ipairs(getconnections(deathHint.OnClientEvent)) do
+pcall(function()
+conn:Fire(customDialog, "Blue")
+end)
+end
+end
+end)
+else
+warn("Spawner: DeathHint RemoteEvent not found!")
 end
 end
 -- Wait for Blue death music to stop, then play entity sounds.
@@ -888,7 +908,6 @@ if cycle < totalCycles and waitTime > 0 then
 task.wait(waitTime)
 end
 end
--- Immediate Cleanup & Despawn
 if entityModel:GetAttribute("NoAI") then
 return
 end
@@ -901,18 +920,15 @@ task.spawn(entityTable.Debug.OnEntityDespawned)
 safeDestroy(entityModel)
 EntityConnections[entityModel] = nil
 end
--- Setup
 Plr.CharacterAdded:Connect(onCharacterAdded)
 local executorEnv = getgenv and getgenv() or _G
 if not executorEnv.SpawnerSetup then
 executorEnv.SpawnerSetup = true
 workspace.DescendantRemoving:Connect(function(des)
-if des.Name == "PathfindNodes" then
+if des.Name == "PathfindNodes" and des.Parent and des.Parent:IsDescendantOf(workspace.CurrentRooms) then
 local parent = des.Parent
-if parent then
 local clone = des:Clone()
 clone.Parent = parent
-end
 end
 end)
 end
