@@ -11,11 +11,9 @@
                                                                       |  $$$$$$/
                                                                        \______/
 
-This is a modified spawner for Doors
-It brings back the old create entity and debug
-also adds some new features such as die on look and die in closets
-also the best part... A built in jumpscare option!
---]]
+This is a spawner for Doors
+It does not rely on external url's such as Vynixu's functions or DeafultConfigs
+]]--
 
 -- Services
 
@@ -24,6 +22,7 @@ local ReSt = game:GetService("ReplicatedStorage")
 local RS = game:GetService("RunService")
 local TS = game:GetService("TweenService")
 local CG = game:GetService("CoreGui")
+local CollectionService = game:GetService("CollectionService")
 
 -- Variables
 
@@ -39,7 +38,7 @@ local FindPartOnRayWithIgnoreList = workspace.FindPartOnRayWithIgnoreList
 local WorldToViewportPoint = Camera.WorldToViewportPoint
 
 local SelfModules = {
-	DefaultConfig = loadstring(game:HttpGet("https://github.com/firerygames055/EntitySpawner/blob/main/Modified%20Spawner%20DefaultConfig.lua?raw=true"))(),
+	DefaultConfig = loadstring(game:HttpGet("https://raw.githubusercontent.com/DripCapybara/Test/main/Doors/Backup/DefaultConfig.lua"))(),
 }
 
 local ModuleScripts = {
@@ -95,19 +94,51 @@ local function getBlueDeathMusic()
 	return nil
 end
 
--- Death Hint  [FIXED]
+-- Death Hint
 
-local function fireDeathHint(customDialog)
+local function normalizeColor(color)
+	local c = string.lower(tostring(color or "blue"))
+	if c == "yellow" or c == "curious" or c == "curiouslight" then
+		return "Yellow"
+	end
+	return "Blue"
+end
+
+local function getDeathHintRemote()
+	local remotesFolder = ReSt:FindFirstChild("RemotesFolder")
+	if remotesFolder then
+		local hint = remotesFolder:FindFirstChild("DeathHint")
+		if hint then
+			return hint
+		end
+	end
+	local bricks = ReSt:FindFirstChild("Bricks")
+	if bricks then
+		local hint = bricks:FindFirstChild("DeathHint")
+		if hint then
+			return hint
+		end
+	end
+	return nil
+end
+
+local function fireDeathHint(customDialog, color)
 	if type(customDialog) ~= "table" or #customDialog == 0 then
 		return
 	end
-	local bricks = ReSt:FindFirstChild("Bricks")
-	local deathHint = bricks and bricks:FindFirstChild("DeathHint")
+	local deathHint = getDeathHintRemote()
 	if not deathHint then
-		warn("Spawner: ReplicatedStorage.Bricks.DeathHint not found!")
+		warn("Spawner: DeathHint remote not found!")
 		return
 	end
-	firesignal(deathHint.OnClientEvent, customDialog)
+	local col = normalizeColor(color)
+	local playerGui = Plr:FindFirstChildOfClass("PlayerGui")
+	local mainUI = playerGui and playerGui:FindFirstChild("MainUI")
+	local death = mainUI and mainUI:FindFirstChild("Death")
+	if death and not death.Visible then
+		death:GetPropertyChangedSignal("Visible"):Wait()
+	end
+	firesignal(deathHint.OnClientEvent, customDialog, col)
 end
 
 -- Asset Loader
@@ -270,8 +301,6 @@ local function collectRoomNodes(room)
 		end
 	end
 
-	-- Current DOORS
-
 	local pathfindNodes = room:FindFirstChild("PathfindNodes")
 
 	if pathfindNodes then
@@ -289,8 +318,6 @@ local function collectRoomNodes(room)
 			add(node)
 		end
 	end
-
-	-- Hotel - Vision
 
 	if #roomNodes == 0 then
 		local hotelNodes = room:FindFirstChild("Nodes")
@@ -315,8 +342,6 @@ local function collectRoomNodes(room)
 			add(room:FindFirstChild("RoomEnd"))
 		end
 	end
-
-	-- Fallback
 
 	if #roomNodes == 0 then
 		add(room:FindFirstChild("RoomStart"))
@@ -482,7 +507,6 @@ Spawner.createEntity = function(config)
 			entityModel:SetAttribute("IsCustomEntity", true)
 			entityModel:SetAttribute("NoAI", false)
 
-			-- [PATCH] Merge config.Debug over the default no-op Debug table
 			local debugTable = {
 				OnEntitySpawned = function() end,
 				OnEntityDespawned = function() end,
@@ -553,8 +577,6 @@ Spawner.runJumpscare = function(config)
 	Background.Parent = JumpscareGui
 	JumpscareGui.Parent = CG
 
-	-- Tease
-
 	local teaseConfig = config.Tease
 	local absHeight = JumpscareGui.AbsoluteSize.Y
 	local minTeaseSize = absHeight / 5
@@ -581,8 +603,6 @@ Spawner.runJumpscare = function(config)
 		task.wait(math.random(100, 200) / 100)
 	end
 
-	-- Flashing
-
 	if config.Flashing and config.Flashing[1] then
 		task.spawn(function()
 			while JumpscareGui.Parent do
@@ -596,8 +616,6 @@ Spawner.runJumpscare = function(config)
 			end
 		end)
 	end
-
-	-- Shaking
 
 	if config.Shake then
 		task.spawn(function()
@@ -614,8 +632,6 @@ Spawner.runJumpscare = function(config)
 			end
 		end)
 	end
-
-	-- Jumpscare
 
 	Face.Image = image2
 	Face.Size = UDim2.new(0, maxTeaseSize, 0, maxTeaseSize)
@@ -659,8 +675,6 @@ Spawner.runEntity = function(entityTable)
 		return
 	end
 
-	-- Spawn Model
-
 	local entityModel = entityTable.Model:Clone()
 	if not entityModel then
 		return
@@ -696,8 +710,6 @@ Spawner.runEntity = function(entityTable)
 
 	task.spawn(entityTable.Debug.OnEntitySpawned)
 
-	-- Mute while death music is playing
-
 	local BlueMusic = getBlueDeathMusic()
 	local OnDeathScreen = BlueMusic and BlueMusic.IsPlaying or false
 
@@ -708,8 +720,6 @@ Spawner.runEntity = function(entityTable)
 			end
 		end
 	end
-
-	-- Flicker Lights
 
 	if entityTable.Config.FlickerLights
 		and entityTable.Config.FlickerLights[1] then
@@ -727,8 +737,6 @@ Spawner.runEntity = function(entityTable)
 	end
 
 	task.wait(entityTable.Config.DelayTime or 0)
-
-	-- Movement Detection
 
 	local enteredRooms = {}
 
@@ -751,10 +759,16 @@ Spawner.runEntity = function(entityTable)
 			{ entityModel, Char }
 		)
 
+		local hideSpots = CollectionService:GetTagged("HidingSpot")
+		local ignoreList = { entityModel, Char }
+		for _, spot in ipairs(hideSpots) do
+			ignoreList[#ignoreList + 1] = spot
+		end
+
 		local playerInSight = FindPartOnRayWithIgnoreList(
 			workspace,
 			Ray.new(entityPos, rootPos - entityPos),
-			{ entityModel, Char }
+			ignoreList
 		) == nil
 
 		if floorRay and floorRay.Name == "Floor" then
@@ -771,8 +785,6 @@ Spawner.runEntity = function(entityTable)
 				end
 			end
 		end
-
-		-- Camera Shake
 
 		local shakeConfig = entityTable.Config.CamShake
 		local shakeMag = (
@@ -795,15 +807,12 @@ Spawner.runEntity = function(entityTable)
 			)
 		end
 
-		-- Player Detection
-
 		if playerInSight then
 			local _, onScreen = WorldToViewportPoint(
 				Camera,
 				entityModel.PrimaryPart.Position
 			)
 
-			-- Die on look function
 			if onScreen
 				and entityTable.Config.DieOnLook
 				and not deathInProgress then
@@ -872,8 +881,10 @@ Spawner.runEntity = function(entityTable)
 							deathCause.Value = entityModel.Name
 						end
 
-						-- Death hints
-						fireDeathHint(entityTable.Config.CustomDialog)
+						fireDeathHint(
+							entityTable.Config.CustomDialog,
+							entityTable.Config.Color
+						)
 
 						task.spawn(function()
 							local blueMusic = getBlueDeathMusic()
@@ -908,7 +919,6 @@ Spawner.runEntity = function(entityTable)
 				task.spawn(entityTable.Debug.OnLookAtEntity)
 			end
 
-			-- Kill mechanics
 			local victimCharacter = Char
 			local victimHumanoid = victimCharacter
 				and victimCharacter:FindFirstChildOfClass("Humanoid")
@@ -981,8 +991,10 @@ Spawner.runEntity = function(entityTable)
 						deathCause.Value = entityModel.Name
 					end
 
-					-- Death hint
-					fireDeathHint(entityTable.Config.CustomDialog)
+					fireDeathHint(
+						entityTable.Config.CustomDialog,
+						entityTable.Config.Color
+					)
 
 					task.spawn(function()
 						local blueMusic = getBlueDeathMusic()
@@ -1015,8 +1027,6 @@ Spawner.runEntity = function(entityTable)
 	end)
 
 	task.spawn(entityTable.Debug.OnEntityStartMoving)
-
-	-- Route Movement
 
 	local cfg = entityTable.Config
 	local reboundData = cfg.Rebounding or cfg.rebounding or cfg.Cycles or cfg.cycles
@@ -1114,8 +1124,6 @@ Spawner.runEntity = function(entityTable)
 			task.wait(waitTime)
 		end
 	end
-
-	-- Immediate Cleanup & Despawn
 
 	if entityModel:GetAttribute("NoAI") then
 		return
