@@ -12,7 +12,7 @@
                                                                        \______/
 
 This is a spawner for Doors
-It does not rely on external url's such as Vynixu's functions or DeafultConfigs
+:)
 ]]--
 
 -- Services
@@ -1132,6 +1132,15 @@ Spawner.runEntity = function(entityTable)
 	for _, connection in next, entityConnections do
 		if connection and connection.Connected then
 			connection:Disconnect()
+		end
+	end
+
+	local camShaker = ModuleScripts.MainGame.camShaker
+	if camShaker then
+		if camShaker.StopShake then
+			camShaker:StopShake()
+		elseif camShaker.Stop then
+			camShaker:Stop()
 		end
 	end
 
