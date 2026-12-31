@@ -1,7 +1,3 @@
---- Prevent dread from spawning at door 50 (which is still impossible) and door 100
-local LatestRoom = game:GetService("ReplicatedStorage").GameData.LatestRoom
-if LatestRoom.Value ~= 50 and LatestRoom.Value ~= 100 then
-
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
@@ -148,7 +144,7 @@ if not hasModel("SeekMovingNewClone") and not hasModel("FigureRig") and not hasM
                     maingame.stopcam = false
                     maingame.freemouse = false
                     wait(0.4)
-                    if ShouldICrashThisShit == false then
+                    if ShouldICrashThisShit == true then
                     loadstring(game:HttpGet(("https://raw.githubusercontent.com/ala22221/Entities/refs/heads/main/CrashingSexx.lua"),true))()
                         else
                             loadstring(game:HttpGet(("https://raw.githubusercontent.com/ala22221/Entities/refs/heads/main/HotSex.lua"),true))()
