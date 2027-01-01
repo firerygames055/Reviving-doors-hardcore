@@ -1,6 +1,6 @@
 game.ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
 ---====== Load Spawner ======---
-local Spawner = loadstring(game:HttpGet("https://githubusercontent.com"))()
+local Spawner = loadstring(game:HttpGet("https://raw.githubusercontent.com/firerygames055/Reviving-doors-hardcore/refs/heads/main/Modified%20spawner.lua"))()
 
 ---====== Create Entity ======---
 local EntityConfig = {
